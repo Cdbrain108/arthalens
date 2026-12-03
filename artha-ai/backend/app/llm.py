@@ -432,6 +432,10 @@ def _agentrouter_chat(model: str, temperature: float = 0.0) -> BaseChatModel:
     from langchain_openai import ChatOpenAI
     if not _usable_key(settings.agentrouter_api_key):
         raise RuntimeError("agentrouter provider selected but no usable key is set")
+    use_responses = "sol" in (model or "").lower() or (model or "").lower().startswith("gpt-6")
+    kwargs = {}
+    if use_responses:
+        kwargs["use_responses_api"] = True
     return ChatOpenAI(
         model=model,
         api_key=(settings.agentrouter_api_key or "").strip(),
@@ -444,6 +448,7 @@ def _agentrouter_chat(model: str, temperature: float = 0.0) -> BaseChatModel:
         # Gateway allowlists known client UAs; default httpx UA is rejected.
         default_headers={"X-Title": "Bullseye",
                          "User-Agent": "Claude-Desktop/1.0.0"},
+        **kwargs,
     )
 
 
@@ -532,6 +537,8 @@ class MultiProviderFallbackChatModel(BaseChatModel):
             factories.append(("OpenRouter", lambda: _openrouter_chat(settings.openrouter_model, self.temperature)))
         if _usable_key(settings.vyce_api_key):
             factories.append(("VyceAI", lambda: _vyce_chat(model=settings.vyce_model, temperature=self.temperature)))
+        if _usable_key(settings.agentrouter_api_key):
+            factories.append(("AgentRouter", lambda: _agentrouter_chat(model=settings.agentrouter_model, temperature=self.temperature)))
         # Tier 6: Cloudflare Workers Fleet
         if cloudflare_urls():
             factories.append(("Cloudflare Workers AI", lambda: _cloudflare_chat(model=settings.cloudflare_model, temperature=self.temperature)))

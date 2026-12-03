@@ -80,10 +80,10 @@ class Settings(BaseSettings):
     # AgentRouter: OpenAI-compatible gateway (One API style). Key + model
     # below select DeepSeek V4 Flash with no per-model daily free-tier cap.
     agentrouter_api_key: str | None = None
-    agentrouter_model: str = "deepseek-v4-flash"
+    agentrouter_model: str = "deepseek-v4.1-flash"
     # Tool-loop model: DeepSeek thinking breaks multi-turn tool calls
-    # (reasoning_content echo required); GLM handles tool loops cleanly.
-    agentrouter_model_tools: str = "glm-5.3"
+    # (reasoning_content echo required); fallback to deepseek-v4.1-flash.
+    agentrouter_model_tools: str = "deepseek-v4.1-flash"
     agentrouter_base_url: str = "https://agentrouter.org/v1"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"

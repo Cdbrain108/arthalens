@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "external-models": {
+      "command": "python",
+      "args": [
+        "artha-ai/mcp/external_models_server.py"
+      ]
+    }
+  }
+}
