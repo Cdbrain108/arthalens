@@ -316,7 +316,7 @@ export const EXPLICIT_NON_FINANCIAL_PATTERNS = [
   /\b(travel|tourism|vacation|flight booking|train ticket|hotel booking|tourist|itinerary)\b/i,
   /\b(solve|equation|equations|algebra|calculus|geometry|homework|integral|derivative|matrix|matrices|trigonometry)\b/i,
   /[a-z0-9]\s*[\^=]\s*[0-9a-z]/i,
-  /(?:^|\s)\d+\s*[\^=+*\/]\s*\d+(?:\s|$)/i,
+  /(?:^|\s)\d+\s*[\^=+*/]\s*\d+(?:\s|$)/i,
 ]
 
 export const FINANCIAL_KEYWORDS = [
@@ -1208,7 +1208,7 @@ Net Profit can be distorted by differing loan interest rates and accounting depr
   ) {
     return `### ⚖️ Debt-to-Equity (D/E) Ratio — In Simple Words
 
-Measures **how much borrowed debt the company carries compared to shareholders\' equity**.
+Measures **how much borrowed debt the company carries compared to shareholders' equity**.
 
 ---
 

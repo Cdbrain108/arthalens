@@ -62,3 +62,26 @@ def test_complete_citations_and_typed_metric_provenance():
     assert len(report.sources) == 40
     assert report.financial["ratios_table"][0]["evidence_id"] == "ev_0"
     assert report.financial["ratios_table"][0]["sector"] == "Not established"
+
+
+def test_live_market_snapshot_overrides_stale_peer_profile():
+    evidence = [
+        item(agent="market", metric="price", value=2500.0, unit="INR", evidence_id="ev_p", claim="Live quote 2500"),
+        item(agent="market", metric="high_52w", value=3200.0, unit="INR", evidence_id="ev_hi", claim="52w high 3200"),
+        item(agent="market", metric="low_52w", value=2300.0, unit="INR", evidence_id="ev_lo", claim="52w low 2300"),
+        item(agent="market", metric="total_return", value=-0.125, unit="decimal", evidence_id="ev_tr", claim="1y return -12.5%"),
+        item(agent="financial", metric="opm_pct", value=25.1, unit="%", evidence_id="ev_opm", claim="OPM 25.1%"),
+    ]
+    report = assemble_report(
+        {"query": "Evaluate TCS"},
+        {"entities": [{"name": "Tata Consultancy Services", "ticker": "TCS"}],
+         "evidence": evidence, "agent_results": {}, "intent": "general"},
+    )
+    comp = report.company
+    assert comp["current_price"] == "₹2,500.00"
+    assert comp["range_52w"] == "₹2,300.00 – ₹3,200.00"
+    assert comp["trend_1y"] == "-12.5%"
+    assert comp["opm"] == "25.10%"
+    assert "₹2,500.00" in comp["market_situation_story"]
+    assert "3,850" not in comp["market_situation_story"]
+    assert "3,400" not in (comp["range_52w"] or "")

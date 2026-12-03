@@ -1925,6 +1925,83 @@ def _measurements(evidence, ticker):
     return metrics, rows, refs
 
 
+def _live_market_snapshot(evidence: list[dict], ticker: str, name: str, curr_sym: str, prof: dict, metrics: dict) -> dict:
+    """Build market price, 52-week range, and narrative prioritizing live evidence over static profiles."""
+    def _ev_num(metric_name: str):
+        for e in evidence:
+            if e.get("metric") == metric_name and (e.get("entity") == ticker or not ticker or not e.get("entity")):
+                val = e.get("value")
+                if isinstance(val, (int, float)):
+                    return float(val)
+        return None
+
+    p = _ev_num("price")
+    high_52w = _ev_num("high_52w")
+    low_52w = _ev_num("low_52w")
+    total_ret = _ev_num("total_return")
+    has_live_price = p is not None and p > 0
+
+    p_str = f"{curr_sym}{p:,.2f}" if has_live_price else prof.get("price", "Market Quote")
+
+    if high_52w is not None and low_52w is not None and high_52w > 0 and low_52w > 0:
+        range_52w = f"{curr_sym}{low_52w:,.2f} – {curr_sym}{high_52w:,.2f}"
+    elif not has_live_price:
+        range_52w = prof.get("range_52w", "Audited Range")
+    else:
+        range_52w = None
+
+    trend_1y = f"{total_ret * 100:+.1f}%" if total_ret is not None else None
+    recent_trend = None if has_live_price else prof.get("recent_trend_2m", "Market Price Action")
+
+    if has_live_price and high_52w and high_52w > 0:
+        pct_from_high = ((p - high_52w) / high_52w) * 100.0
+        if abs(pct_from_high) <= 3.0:
+            market_status = "Trading near 52-Wk High"
+        elif pct_from_high < 0:
+            market_status = f"{abs(pct_from_high):.1f}% below 52-Wk High"
+        else:
+            market_status = f"Above prior 52-Wk closing high ({curr_sym}{high_52w:,.2f})"
+    elif has_live_price:
+        market_status = "Live Provider Quote"
+    else:
+        market_status = prof.get("market_status", "Active Market Trading")
+
+    if has_live_price:
+        parts = [f"{name or ticker} trades at {p_str}"]
+        if range_52w:
+            parts[0] += f" within its 52-week closing range of {range_52w}"
+        if high_52w and high_52w > 0:
+            pct_off = ((p - high_52w) / high_52w) * 100.0
+            if pct_off < -3.0:
+                parts[0] += f" ({abs(pct_off):.1f}% below its 52-week high of {curr_sym}{high_52w:,.2f})"
+            elif abs(pct_off) <= 3.0:
+                parts[0] += " (near its 52-week peak)"
+        parts[0] += "."
+        if trend_1y:
+            parts.append(f"Trailing 1-year total return stands at {trend_1y}.")
+        fin_bits = []
+        if metrics.get("opm_pct"):
+            fin_bits.append(f"operating margin of {metrics['opm_pct']}")
+        if metrics.get("pe_ratio"):
+            fin_bits.append(f"trailing P/E of {metrics['pe_ratio']}")
+        if metrics.get("debt_equity"):
+            fin_bits.append(f"Debt/Equity of {metrics['debt_equity']}")
+        if fin_bits:
+            parts.append(f"Audited fundamentals reflect {', '.join(fin_bits)}.")
+        story = " ".join(parts)
+    else:
+        story = prof.get("market_situation_story", f"{name or ticker} is evaluated based on audited operational disclosures and market data.")
+
+    return {
+        "price": p_str,
+        "range_52w": range_52w,
+        "trend_1y": trend_1y,
+        "recent_trend_2m": recent_trend,
+        "market_status": market_status,
+        "market_situation_story": story,
+    }
+
+
 def assemble_report(report: dict, state: dict) -> ReportJSON:
     evidence = state.get("evidence") or []
     raw_entities = list(state.get("entities") or [])
@@ -2032,7 +2109,9 @@ def assemble_report(report: dict, state: dict) -> ReportJSON:
             p = next((e["value"] for e in evidence if e.get("metric") == "price" and (e.get("entity") == t or not t)), None)
             currency = next((e.get("unit") for e in evidence if e.get("metric") == "price" and (e.get("entity") == t or not t)), "INR")
             curr_sym = "$" if currency == "USD" else ("₹" if currency in ("INR", "₹") else f"{currency} ")
-            p_str = f"{curr_sym}{p:,.2f}" if isinstance(p, (int, float)) and p > 0 else prof.get("price", "Market Quote")
+            ent_name = ent.get("name") or prof.get("name", t)
+            snap = _live_market_snapshot(evidence, t, ent_name, curr_sym, prof, m)
+            p_str = snap["price"]
             rev_val = next((_format_currency_value(e["value"], currency) for e in evidence if e.get("metric") == "revenue" and e.get("entity") == t), prof.get("revenue", "—"))
             pat_val = next((_format_currency_value(e["value"], currency) for e in evidence if e.get("metric") in ("net_income", "operating_income") and e.get("entity") == t), prof.get("net_income", "—"))
             wf_claim = next((str(e["claim"]) for e in evidence if e.get("agent") == "workforce" and (t in str(e.get("claim")) or e.get("entity") == t)), "")
@@ -2047,13 +2126,14 @@ def assemble_report(report: dict, state: dict) -> ReportJSON:
 
             comp_data.append({
                 **ent,
-                "name": ent.get("name") or prof.get("name", t),
+                "name": ent_name,
                 "legal_name": prof.get("legal_name", ent.get("name", t)),
                 "price": p_str,
-                "range_52w": prof.get("range_52w", "Audited Range"),
-                "recent_trend_2m": prof.get("recent_trend_2m", "Market Price Action"),
-                "market_status": prof.get("market_status", "Active Market Trading"),
-                "market_situation_story": prof.get("market_situation_story", f"{ent.get('name', t)} trades at {p_str}, supported by audited operational execution."),
+                "range_52w": snap["range_52w"],
+                "trend_1y": snap["trend_1y"],
+                "recent_trend_2m": snap["recent_trend_2m"],
+                "market_status": snap["market_status"],
+                "market_situation_story": snap["market_situation_story"],
                 "metrics": m,
                 "ratios_table": rows,
                 "pe": m.get("pe_ratio") or prof.get("pe", "—"),
@@ -2089,20 +2169,18 @@ def assemble_report(report: dict, state: dict) -> ReportJSON:
         comparison_verdict = None
         t = company.get("ticker") or ""
         prof = PEER_PROFILES.get(t, {})
-        p = next((e["value"] for e in evidence if e.get("metric") == "price" and (e.get("entity") == t or not t)), None)
+        single_metrics, _, _ = _measurements(evidence, t)
         curr = next((e.get("unit") for e in evidence if e.get("metric") == "price" and (e.get("entity") == t or not t)), "INR")
         curr_sym = "$" if curr == "USD" else ("₹" if curr in ("INR", "₹") else f"{curr} ")
-        p_str = f"{curr_sym}{p:,.2f}" if isinstance(p, (int, float)) and p > 0 else prof.get("price", "Market Quote")
-
-        ev_52w = next((str(e.get("claim")) for e in evidence if e.get("agent") == "market" and "52-week" in str(e.get("claim")).lower()), None)
-        range_52w = prof.get("range_52w") or (ev_52w if ev_52w else "Audited Range")
+        snap = _live_market_snapshot(evidence, t, company.get("name") or prof.get("name", t), curr_sym, prof, single_metrics)
 
         company.update({
-            "current_price": p_str,
-            "range_52w": range_52w,
-            "recent_trend_2m": prof.get("recent_trend_2m", "Market Price Action"),
-            "market_status": prof.get("market_status", "Active Market Trading"),
-            "market_situation_story": prof.get("market_situation_story", f"{company.get('name', t or 'The security')} is evaluated based on audited operational disclosures and market data."),
+            "current_price": snap["price"],
+            "range_52w": snap["range_52w"],
+            "trend_1y": snap["trend_1y"],
+            "recent_trend_2m": snap["recent_trend_2m"],
+            "market_status": snap["market_status"],
+            "market_situation_story": snap["market_situation_story"],
             "investment_role": prof.get("investment_role", "Evaluated Asset"),
             "role_badge": prof.get("role_badge", "QUALITY COMPOUNDER" if t and t != "UNSPECIFIED" else "UNSPECIFIED"),
             "investment_horizon": prof.get("investment_horizon", "Long-Term Horizon"),
@@ -2443,8 +2521,23 @@ def assemble_report(report: dict, state: dict) -> ReportJSON:
             if single_bench:
                 r.financial["peer_benchmarks"] = single_bench
             prof = PEER_PROFILES.get(company.get("ticker"), {})
+            # Populate live audited ratios into company profile before static fallbacks
+            live_map = {
+                "pe": metrics.get("pe_ratio"),
+                "roe": metrics.get("roe_pct"),
+                "opm": metrics.get("opm_pct"),
+                "npm": metrics.get("npm_pct"),
+                "de": metrics.get("debt_equity"),
+                "pb": metrics.get("pb_ratio"),
+                "dividend_yield": metrics.get("dividend_yield_pct"),
+            }
+            for lk, lv in live_map.items():
+                if lv:
+                    company[lk] = lv
             for k, v in prof.items():
-                if k not in company or not company[k]:
+                if k in ("price", "range_52w", "recent_trend_2m", "market_status", "market_situation_story"):
+                    continue
+                if not company.get(k):
                     company[k] = v
             if price_val and not company.get("current_price"):
                 curr_sym = "$" if currency_val == "USD" else ("₹" if currency_val in ("INR", "₹") else f"{currency_val} ")

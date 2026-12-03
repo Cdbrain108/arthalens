@@ -86,6 +86,7 @@ def bold_inline_directive(text: str) -> Markup:
 
 
 def render_html(report: ReportJSON, charts=None) -> str:
+    from datetime import datetime, timezone
     env = Environment(loader=FileSystemLoader(str(_TEMPLATES)), autoescape=select_autoescape(["html", "j2"]))
     env.filters["bold_headings"] = bold_synthesis_headings
     env.filters["bold_directive"] = bold_inline_directive
@@ -99,9 +100,15 @@ def render_html(report: ReportJSON, charts=None) -> str:
     duo_uri = _file_to_base64_uri(brand_dir / "bull-bear-duo.png")
     wordmark_uri = _file_to_base64_uri(brand_dir / "arthaai-wordmark.png")
     mark_uri = _file_to_base64_uri(brand_dir / "logo-mark.png") or logo_uri
+
+    ts = report.timestamps or {}
+    raw_date = ts.get("generated_at") or ts.get("updated_at") or ts.get("created_at") or ts.get("date")
+    report_date = str(raw_date)[:10] if raw_date else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
     return env.get_template(name).render(
         report=report.model_dump(),
         charts=charts or {},
+        report_date=report_date,
         logo_uri=logo_uri,
         mark_uri=mark_uri,
         bull_uri=bull_uri,
@@ -112,7 +119,29 @@ def render_html(report: ReportJSON, charts=None) -> str:
 
 
 def _safe(value):
-    return str(value or "").replace("—", "-").replace("–", "-").replace("₹", "INR ").encode("latin-1", "replace").decode("latin-1")
+    text = str(value or "")
+    replacements = {
+        "—": "-",
+        "–": "-",
+        "₹": "INR ",
+        "•": "-",
+        "✓": "[+]",
+        "✗": "[-]",
+        "⚠": "[!]",
+        "⚡": "*",
+        "★": "*",
+        "’": "'",
+        "‘": "'",
+        "“": '"',
+        "”": '"',
+        "×": "x",
+        "→": "->",
+        "≥": ">=",
+        "≤": "<=",
+    }
+    for src, dst in replacements.items():
+        text = text.replace(src, dst)
+    return text.encode("latin-1", "replace").decode("latin-1")
 
 
 def _render_pdf_fallback(report: ReportJSON, path: str) -> str:
@@ -126,20 +155,24 @@ def _render_pdf_fallback(report: ReportJSON, path: str) -> str:
     if logo.exists():
         pdf.image(str(logo), x=pdf.l_margin, y=pdf.get_y(), w=16)
         pdf.ln(18)
-    pdf.set_title("Bullseye research: " + report.query)
-    pdf.set_author("Bullseye")
+    pdf.set_title("Artha AI Research: " + report.query)
+    pdf.set_author("Artha AI")
 
-    def text(value, size=10, bold=False):
+    def text(value, size=9.5, bold=False, color=(30, 41, 59)):
         pdf.set_font("Helvetica", "B" if bold else "", size)
-        pdf.set_text_color(24, 39, 31)
-        pdf.multi_cell(0, 5.5, _safe(value), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(*color)
+        pdf.multi_cell(0, 5.0, _safe(value), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(1)
 
     def heading(value):
         pdf.ln(4)
-        text(value, 14, True)
+        pdf.set_draw_color(15, 23, 42)
+        y = pdf.get_y()
+        pdf.line(pdf.l_margin, y, pdf.w - pdf.r_margin, y)
+        pdf.ln(2)
+        text(value.upper(), 11.5, True, (15, 23, 42))
 
-    text("Bullseye / Research beyond the noise", 12, True)
+    text("Artha AI / Evidence-First Stock Research", 11, True, (15, 23, 42))
     heading(report.company.get("name") or "Company research")
     text(report.query)
     text(report.overall_assessment.get("classification", "NOT ASSESSED"), 16, True)
@@ -270,16 +303,13 @@ def _render_pdf_browser(html_content: str, output_path: Path, browser_exe: str) 
             "--no-sandbox",
             "--disable-setuid-sandbox",
             "--disable-gpu",
-            "--single-process",
-            "--no-zygote",
             "--disable-dev-shm-usage",
-            "--disable-software-rasterizer",
             "--disable-extensions",
             "--no-pdf-header-footer",
             f"--print-to-pdf={output_path.resolve()}",
-            str(temp_html.resolve()),
+            temp_html.resolve().as_uri(),
         ]
-        subprocess.run(cmd, capture_output=True, text=True, timeout=12)
+        subprocess.run(cmd, capture_output=True, text=True, timeout=25)
         return output_path.exists() and output_path.stat().st_size > 5000
     except Exception as e:
         logger.warning("Browser PDF generation failed: %s", e)
@@ -292,15 +322,20 @@ def _render_pdf_browser(html_content: str, output_path: Path, browser_exe: str) 
                 pass
 
 
+def _render_pdf_weasyprint(html_content: str, output_path: Path) -> bool:
+    try:
+        from weasyprint import HTML  # type: ignore
+        HTML(string=html_content).write_pdf(str(output_path))
+        return output_path.exists() and output_path.stat().st_size > 5000
+    except Exception as e:
+        logger.debug("WeasyPrint PDF rendering unavailable/failed: %s", e)
+        return False
+
+
 def render_pdf(report: ReportJSON, job_id: str) -> str:
     directory = Path(settings.reports_dir)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{job_id}.pdf"
-
-    # 1. On Cloud Run Linux container, prefer ultra-fast fpdf2 to avoid 1-vCPU browser rendering overhead and font indexing
-    if os.environ.get("K_SERVICE") and not os.environ.get("ENABLE_CHROMIUM_PDF"):
-        logger.info("Cloud Run container environment detected; using instant fpdf2 engine for %s", job_id)
-        return _render_pdf_fallback(report, str(path))
 
     charts = {}
     try:
@@ -313,13 +348,18 @@ def render_pdf(report: ReportJSON, job_id: str) -> str:
 
     html_content = render_html(report, charts=charts)
 
-    # 2. On Windows or dedicated environments, use headless Chrome/Edge directly (fast & pixel-perfect)
+    # 1. Headless Chrome/Edge directly (pixel-perfect HTML/CSS print rendering)
     browser = _find_chromium_browser()
     if browser:
         if _render_pdf_browser(html_content, path, browser):
             logger.info("Rendered publication-grade PDF using %s for %s", browser, job_id)
             return str(path)
 
+    # 2. WeasyPrint fallback (renders the same HTML/CSS template cleanly on Linux/Cloud Run)
+    if _render_pdf_weasyprint(html_content, path):
+        logger.info("Rendered publication-grade PDF using WeasyPrint for %s", job_id)
+        return str(path)
+
     # 3. Pure-python fallback (fpdf2) - ultra-fast (<0.5s), robust, and deterministic
-    logger.info("Browser PDF engine unavailable; using fpdf2 fallback for %s", job_id)
+    logger.info("HTML PDF engines unavailable; using fpdf2 fallback for %s", job_id)
     return _render_pdf_fallback(report, str(path))

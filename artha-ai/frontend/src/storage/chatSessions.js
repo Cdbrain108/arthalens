@@ -162,7 +162,7 @@ export function clearSessions(userId = null) {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(key)
     }
-  } catch {}
+  } catch { /* ignore storage errors */ }
   return []
 }
 

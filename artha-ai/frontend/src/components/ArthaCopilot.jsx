@@ -72,7 +72,7 @@ function ArthaTypewriter({ text = '', shouldAnimate = false }) {
   )
 }
 
-function synthesizeReportAnswer(q, reportData, companyName, ticker, user) {
+function synthesizeReportAnswer(q, reportData, companyName, ticker, user, job) {
   const qLower = q.toLowerCase()
   const metrics = reportData?.financial?.metrics || reportData?.metrics || {}
   const bullCase = reportData?.bull_case || []
@@ -420,12 +420,12 @@ export default function ArthaCopilot({
             sources = response.sources || []
             followUp = response.follow_up_research_needed
           }
-        } catch (_) {}
+        } catch { /* ignore fallback to local synthesis */ }
       }
 
       // If backend QA did not find specific text or question asks about metrics/bull/bear/findings:
       if (!answerText) {
-        answerText = synthesizeReportAnswer(q, reportData, companyName, ticker, user)
+        answerText = synthesizeReportAnswer(q, reportData, companyName, ticker, user, job)
       }
 
       if (answerText === 'USE_BACKEND_CHAT') {

@@ -2111,7 +2111,7 @@ export default function LandingExperience({
                   key={`btn-${currentDossier.symbol}`}
                   className="be-cockpit-action-btn be-dossier-action-btn be-header-fill-anim"
                   onClick={() => {
-                    onSelectSuggestion?.(currentDossier.symbol) || onQueryChange?.(currentDossier.symbol)
+                    onQueryChange?.(currentDossier.symbol)
                     go('research')
                   }}
                 >
@@ -2248,7 +2248,7 @@ export default function LandingExperience({
                         type="button"
                         className="be-faq-ticker-pill"
                         onClick={() => {
-                          onSelectSuggestion?.(item.sym) || onQueryChange?.(item.sym)
+                          onQueryChange?.(item.sym)
                           go('research')
                         }}
                       >

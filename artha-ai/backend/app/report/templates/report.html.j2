@@ -2,68 +2,120 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Artha AI Stock Research Dossier</title>
+<title>Artha AI Stock Research Report</title>
 <style>
+  {% set c = report.company or {} %}
+  {% set is_comp = c.get('is_comparison', false) %}
+  {% set comp_list = c.get('comparison', []) %}
+  {% set cv = c.get('comparison_verdict') or {} %}
+  {% set ad = c.get('action_decision') or {} %}
+  {% set dp = c.get('discovery_portfolio') or {} %}
+  {% set oa = report.overall_assessment or {} %}
+  {% set df = report.decision_framework or {} %}
+  {% set stance = (oa.classification or 'NOT ASSESSED')|upper %}
+  {% set is_insufficient = stance in ['INSUFFICIENT EVIDENCE', 'NOT ASSESSED', 'UNAVAILABLE', 'DATA UNAVAILABLE'] %}
+  {% set header_entity = (c.get('comparison_title') or (comp_list|map(attribute='ticker')|join(' vs ')) or 'Peer Comparison') if is_comp else (c.get('name') or c.get('ticker') or 'Equity Research') %}
+
   @page {
     size: A4 portrait;
-    margin: 6mm 8mm 6.5mm 8mm;
-    @top-center { content: none; }
-    @bottom-center { content: none; }
+    margin: 14mm 11mm 13mm 11mm;
+    @top-left {
+      content: "ARTHA AI · {{ header_entity|replace('"', "'") }}";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.3px;
+      border-bottom: 0.75pt solid #cbd5e1;
+      padding-bottom: 3pt;
+      margin-bottom: 4pt;
+    }
+    @top-right {
+      content: "EVIDENCE-FIRST STOCK RESEARCH";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 7pt;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.3px;
+      border-bottom: 0.75pt solid #cbd5e1;
+      padding-bottom: 3pt;
+      margin-bottom: 4pt;
+    }
+    @bottom-left {
+      content: "Artha AI Research Aid · Not Personalized Financial Advice";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 7pt;
+      color: #64748b;
+      border-top: 0.75pt solid #e2e8f0;
+      padding-top: 3pt;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #475569;
+      border-top: 0.75pt solid #e2e8f0;
+      padding-top: 3pt;
+    }
+  }
+
+  @page :first {
+    margin-top: 10mm;
+    @top-left { content: none; border-bottom: none; }
+    @top-right { content: none; border-bottom: none; }
   }
 
   * { box-sizing: border-box; }
+
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: #0f172a;
     background: #ffffff;
     margin: 0;
     padding: 0;
-    font-size: 10pt;
+    font-size: 8.8pt;
     line-height: 1.42;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  .page-break {
-    page-break-after: always;
-    break-after: page;
-  }
-
-  /* Header & Masthead - White Theme */
+  /* Masthead */
   .brand-masthead {
     background: #ffffff;
     color: #0f172a;
-    padding: 3px 0 5px 0;
+    padding: 0 0 8px 0;
     border-bottom: 2px solid #0f172a;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
+    break-inside: avoid;
   }
   .brand-masthead-left {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 9px;
   }
   .brand-logo-img {
-    height: 22px;
+    height: 26px;
     width: auto;
     object-fit: contain;
   }
   .brand-logo-fallback {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     background: #0f172a;
     color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 3px;
-    font-size: 9pt;
+    border-radius: 4px;
+    font-size: 10pt;
     font-weight: 800;
   }
   .brand-title {
-    font-size: 11pt;
+    font-size: 13pt;
     font-weight: 800;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -71,9 +123,8 @@
     line-height: 1.1;
   }
   .brand-sub {
-    font-size: 6.0pt;
+    font-size: 7.4pt;
     color: #475569;
-    letter-spacing: 0.2px;
     font-weight: 600;
   }
   .brand-masthead-right {
@@ -83,272 +134,144 @@
     background: #eff6ff;
     color: #1e40af;
     border: 1px solid #bfdbfe;
-    font-size: 5.4pt;
+    font-size: 6.8pt;
     font-weight: 800;
-    padding: 1px 4px;
-    border-radius: 2px;
+    padding: 2px 6px;
+    border-radius: 3px;
     text-transform: uppercase;
     display: inline-block;
-    margin-bottom: 1px;
+    margin-bottom: 2px;
   }
   .masthead-meta {
-    font-size: 5.6pt;
+    font-size: 7.2pt;
     color: #64748b;
     font-weight: 600;
   }
 
-  .running-header-strip {
-    background: #0f172a;
-    color: #ffffff;
-    padding: 3.5px 8px;
-    border-radius: 3px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 5px;
-  }
-  .running-header-left {
-    font-size: 7.2pt;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-  .running-header-right {
-    font-size: 6.2pt;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-
-  /* User Inquiry Banner */
+  /* Inquiry Banner */
   .inquiry-banner {
     border: 1px solid #cbd5e1;
-    border-left: 3.5px solid #2563eb;
+    border-left: 4px solid #2563eb;
     background: #f8fafc;
-    padding: 3.5px 7px;
-    border-radius: 3px;
-    margin-bottom: 4px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 8px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+    break-inside: avoid;
   }
   .inquiry-badge {
     background: #0f172a;
     color: #ffffff;
-    font-size: 5.8pt;
+    font-size: 6.8pt;
     font-weight: 800;
-    padding: 1px 4px;
-    border-radius: 2px;
+    padding: 2px 6px;
+    border-radius: 3px;
     text-transform: uppercase;
-    margin-right: 6px;
+    margin-right: 8px;
     display: inline-block;
+    white-space: nowrap;
   }
   .inquiry-text {
-    font-size: 7.6pt;
+    font-size: 9.2pt;
     font-weight: 800;
     color: #0f172a;
-    flex-grow: 1;
   }
   .inquiry-meta {
-    font-size: 6.0pt;
-    color: #64748b;
+    font-size: 7.4pt;
+    color: #475569;
+    font-weight: 600;
     white-space: nowrap;
   }
 
-  /* Market Situation Grid & Cards */
-  .market-situation-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 4px;
-    margin-bottom: 4px;
-  }
-  .market-entity-card {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-left: 3px solid #2563eb;
-    border-radius: 2px;
-    padding: 3px 5px;
-    font-size: 6.0pt;
-  }
-  .market-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2px;
-    border-bottom: 1px solid #f1f5f9;
-    padding-bottom: 1px;
-  }
-  .market-entity-ticker {
-    font-size: 7.2pt;
-    font-weight: 800;
-    color: #0f172a;
-    margin-right: 4px;
-  }
-  .market-entity-name {
-    font-size: 5.8pt;
-    color: #64748b;
-    font-weight: 600;
-  }
-  .market-price-tag {
-    font-size: 7.8pt;
-    font-weight: 800;
-    color: #1e3a8a;
-  }
-  .market-stats-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 5.6pt;
-    color: #334155;
-    margin-bottom: 2px;
-    background: #f8fafc;
-    padding: 1px 3px;
-    border-radius: 2px;
-  }
-  .trend-down { color: #dc2626; font-weight: 700; }
-  .trend-up { color: #16a34a; font-weight: 700; }
-  .tag-status { background: #e0f2fe; color: #0369a1; padding: 0.5px 3px; border-radius: 2px; font-weight: 700; }
-  .market-story-text {
-    font-size: 5.8pt;
-    line-height: 1.20;
-    color: #334155;
-    text-align: justify;
-  }
-
-  /* Investment Differences Table */
-  .investment-diff-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 6.2pt;
-    margin-bottom: 4px;
-  }
-  .investment-diff-table th {
-    background: #0f172a;
-    color: #ffffff;
-    font-size: 5.8pt;
-    font-weight: 800;
-    text-transform: uppercase;
-    padding: 2px 4px;
-    border: 1px solid #0f172a;
-    text-align: left;
-  }
-  .investment-diff-table td {
-    padding: 2px 4px;
-    border: 1px solid #cbd5e1;
-    vertical-align: middle;
-  }
-  .investment-diff-table tr:nth-child(even) td {
-    background: #f8fafc;
-  }
-  .role-badge {
-    background: #eff6ff;
-    color: #1e40af;
-    border: 1px solid #bfdbfe;
-    font-size: 5.2pt;
-    font-weight: 800;
-    padding: 0.5px 3px;
-    border-radius: 2px;
-    text-transform: uppercase;
-    display: inline-block;
-  }
-  .action-pill {
-    background: #f0fdf4;
-    color: #166534;
-    border: 1px solid #86efac;
-    font-size: 5.2pt;
-    font-weight: 800;
-    padding: 0.5px 3px;
-    border-radius: 2px;
-    text-transform: uppercase;
-    display: inline-block;
-  }
-  .entity-tag {
-    background: #1e293b;
-    color: #ffffff;
-    font-size: 5.4pt;
-    font-weight: 800;
-    padding: 0.5px 3px;
-    border-radius: 2px;
-    margin-right: 2px;
-    display: inline-block;
-  }
-  .entity-tag-bull { background: #15803d; }
-  .entity-tag-bear { background: #b91c1c; }
-
   /* KPI Strip */
   .kpi-strip {
-    display: flex;
-    gap: 5px;
-    margin-bottom: 5px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 9px;
+    break-inside: avoid;
   }
   .kpi-card {
-    flex: 1;
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 3px;
-    padding: 3px 5px;
+    border-top: 2.5px solid #0f172a;
+    border-radius: 4px;
+    padding: 5px 6px;
     text-align: center;
   }
   .kpi-label {
-    font-size: 5.5pt;
+    font-size: 6.6pt;
     font-weight: 800;
-    color: #475569;
+    color: #64748b;
     text-transform: uppercase;
     letter-spacing: 0.3px;
-    margin-bottom: 1px;
+    margin-bottom: 2px;
   }
   .kpi-value {
-    font-size: 8.6pt;
+    font-size: 8.8pt;
     font-weight: 800;
     color: #0f172a;
+    line-height: 1.2;
   }
 
-  /* Verdict Hero Box */
+  /* Verdict Hero */
   .verdict-hero {
     border: 1px solid #cbd5e1;
-    border-left: 3.5px solid #16a34a;
+    border-left: 4px solid #16a34a;
     background: #f8fafc;
-    padding: 5px 8px;
-    border-radius: 3px;
-    margin-bottom: 5px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    break-inside: avoid;
   }
+  .verdict-hero-amber { border-left-color: #d97706; }
+  .verdict-hero-blue { border-left-color: #2563eb; }
+  .verdict-hero-red { border-left-color: #dc2626; }
+
   .verdict-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
     border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 3px;
+    padding-bottom: 4px;
   }
   .verdict-title {
-    font-size: 8.0pt;
+    font-size: 9.2pt;
     font-weight: 800;
     color: #0f172a;
     text-transform: uppercase;
     letter-spacing: 0.3px;
   }
   .verdict-pill {
-    padding: 1.5px 6px;
+    padding: 2px 8px;
     border-radius: 3px;
-    font-size: 6.2pt;
+    font-size: 7.2pt;
     font-weight: 800;
     text-transform: uppercase;
+    white-space: nowrap;
   }
   .pill-green { background: #16a34a; color: #ffffff; }
   .pill-blue { background: #2563eb; color: #ffffff; }
   .pill-amber { background: #d97706; color: #ffffff; }
+  .pill-red { background: #dc2626; color: #ffffff; }
 
-  /* Winner Cards Grid */
+  /* Winner & Action Directive Cards */
   .winner-grid {
-    display: flex;
-    gap: 6px;
-    margin-top: 3px;
-    margin-bottom: 4px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+    margin-bottom: 6px;
   }
   .winner-card {
-    flex: 1;
-    border-radius: 3px;
-    padding: 4px 6px;
-    font-size: 6.8pt;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 8.0pt;
+    break-inside: avoid;
   }
   .winner-card-outperformer {
     background: #f0fdf4;
@@ -361,31 +284,31 @@
     border-left: 3px solid #2563eb;
   }
   .winner-badge {
-    font-size: 6.0pt;
+    font-size: 6.8pt;
     font-weight: 800;
     text-transform: uppercase;
     display: inline-block;
-    padding: 1px 4px;
+    padding: 1.5px 5px;
     border-radius: 2px;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
   .badge-outperformer { background: #16a34a; color: #ffffff; }
   .badge-value { background: #2563eb; color: #ffffff; }
   .winner-entity-name {
-    font-size: 7.6pt;
+    font-size: 8.8pt;
     font-weight: 800;
     color: #0f172a;
     margin-bottom: 2px;
   }
   .winner-desc {
     color: #334155;
-    line-height: 1.25;
+    line-height: 1.35;
   }
   .winner-horizon-box {
-    margin-top: 3px;
-    padding: 2px 4px;
-    border-radius: 2px;
-    font-size: 6.0pt;
+    margin-top: 4px;
+    padding: 3px 6px;
+    border-radius: 3px;
+    font-size: 7.4pt;
     font-weight: 600;
   }
   .horizon-outperformer { background: #dcfce7; color: #166534; }
@@ -394,202 +317,332 @@
   .actionable-directive-banner {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 2px;
-    padding: 3px 6px;
-    font-size: 6.6pt;
+    border-radius: 3px;
+    padding: 5px 8px;
+    font-size: 8.0pt;
     color: #0f172a;
-    line-height: 1.25;
+    line-height: 1.38;
+    margin-top: 4px;
   }
-  .actionable-directive-banner strong {
-    color: #1e3a8a;
-  }
+  .actionable-directive-banner strong { color: #1e3a8a; }
 
   /* Section Headers */
   .sec-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: baseline;
     border-bottom: 1.5px solid #0f172a;
-    padding-bottom: 2px;
-    margin-top: 5px;
-    margin-bottom: 2px;
+    padding-bottom: 3px;
+    margin-top: 13px;
+    margin-bottom: 4px;
+    break-after: avoid;
+    page-break-after: avoid;
   }
   .sec-num-title {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
   }
   .sec-num-badge {
     background: #0f172a;
     color: #ffffff;
-    font-size: 8pt;
+    font-size: 7.6pt;
     font-weight: 800;
-    padding: 1px 4px;
-    border-radius: 2px;
+    padding: 1.5px 5px;
+    border-radius: 3px;
   }
   .sec-title-text {
-    font-size: 11.5pt;
+    font-size: 10.2pt;
     font-weight: 800;
     color: #0f172a;
     text-transform: uppercase;
     letter-spacing: 0.3px;
   }
   .sec-sub-tag {
-    font-size: 8pt;
+    font-size: 7.2pt;
     font-weight: 700;
     color: #64748b;
     text-transform: uppercase;
+    white-space: nowrap;
   }
   .sub-sec-desc {
-    font-size: 8.5pt;
+    font-size: 8.0pt;
     color: #475569;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
     font-style: italic;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
-  /* Data Tables */
-  .data-table {
+  /* Market Situation Grid & Cards */
+  .market-situation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .market-entity-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 8.0pt;
+    break-inside: avoid;
+  }
+  .market-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 3px;
+  }
+  .market-entity-ticker {
+    font-size: 9.0pt;
+    font-weight: 800;
+    color: #0f172a;
+    margin-right: 4px;
+  }
+  .market-entity-name {
+    font-size: 7.6pt;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .market-price-tag {
+    font-size: 9.4pt;
+    font-weight: 800;
+    color: #1e3a8a;
+    white-space: nowrap;
+  }
+  .market-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 7.5pt;
+    color: #334155;
+    margin-bottom: 4px;
+    background: #f8fafc;
+    padding: 3px 6px;
+    border-radius: 3px;
+  }
+  .trend-down { color: #dc2626; font-weight: 700; }
+  .trend-up { color: #16a34a; font-weight: 700; }
+  .market-story-text {
+    font-size: 7.9pt;
+    line-height: 1.36;
+    color: #334155;
+  }
+
+  /* Badges */
+  .role-badge {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    font-size: 6.8pt;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    display: inline-block;
+  }
+  .action-pill {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #86efac;
+    font-size: 6.8pt;
+    font-weight: 800;
+    padding: 1.5px 5px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    display: inline-block;
+  }
+  .entity-tag {
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 6.8pt;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 2px;
+    margin-right: 4px;
+    display: inline-block;
+  }
+  .entity-tag-bull { background: #15803d; }
+  .entity-tag-bear { background: #b91c1c; }
+
+  /* Tables */
+  table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 8.5pt;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
   }
-  .data-table th {
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+
+  .data-table, .investment-diff-table, .guidance-table {
+    font-size: 8.1pt;
+  }
+  .data-table th, .investment-diff-table th, .guidance-table th {
     background: #0f172a;
     color: #ffffff;
     font-weight: 800;
     text-transform: uppercase;
-    font-size: 8pt;
+    font-size: 7.2pt;
     letter-spacing: 0.3px;
-    padding: 3px 5px;
+    padding: 5px 6px;
     border: 1px solid #0f172a;
     text-align: left;
   }
-  .data-table td {
-    padding: 3px 5px;
+  .data-table td, .investment-diff-table td, .guidance-table td {
+    padding: 4.5px 6px;
     border: 1px solid #cbd5e1;
-    vertical-align: middle;
+    vertical-align: top;
+    line-height: 1.35;
   }
-  .data-table tr:nth-child(even) td {
+  .data-table tr:nth-child(even) td,
+  .investment-diff-table tr:nth-child(even) td,
+  .guidance-table tr:nth-child(even) td {
     background: #f8fafc;
   }
 
-  .tag-green { background: #dcfce7; color: #15803d; font-weight: 700; padding: 1px 3px; border-radius: 2px; font-size: 7.5pt; display: inline-block; }
-  .tag-red { background: #fee2e2; color: #b91c1c; font-weight: 700; padding: 1px 3px; border-radius: 2px; font-size: 7.5pt; display: inline-block; }
-  .tag-blue { background: #dbeafe; color: #1d4ed8; font-weight: 700; padding: 1px 3px; border-radius: 2px; font-size: 7.5pt; display: inline-block; }
-  .tag-amber { background: #fef3c7; color: #b45309; font-weight: 700; padding: 1px 3px; border-radius: 2px; font-size: 7.5pt; display: inline-block; }
-
-  /* Reading Guides */
-  .reading-guide {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-left: 3px solid #64748b;
-    border-radius: 2px;
-    padding: 3px 6px;
-    font-size: 6.0pt;
-    line-height: 1.25;
-    color: #334155;
-    margin-top: 3px;
-    margin-bottom: 4px;
-  }
-  .reading-guide-title {
-    font-weight: 800;
-    color: #0f172a;
-    text-transform: uppercase;
-    font-size: 6.0pt;
-    margin-bottom: 1px;
-  }
+  .tag-green { background: #dcfce7; color: #15803d; font-weight: 800; padding: 1.5px 5px; border-radius: 3px; font-size: 7.0pt; display: inline-block; }
+  .tag-red { background: #fee2e2; color: #b91c1c; font-weight: 800; padding: 1.5px 5px; border-radius: 3px; font-size: 7.0pt; display: inline-block; }
+  .tag-blue { background: #dbeafe; color: #1d4ed8; font-weight: 800; padding: 1.5px 5px; border-radius: 3px; font-size: 7.0pt; display: inline-block; }
+  .tag-amber { background: #fef3c7; color: #b45309; font-weight: 800; padding: 1.5px 5px; border-radius: 3px; font-size: 7.0pt; display: inline-block; }
 
   /* Synthesis Box */
   .synthesis-box {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 3px;
-    padding: 5px 7px;
-    margin-bottom: 5px;
-    font-size: 6.6pt;
-    line-height: 1.30;
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 8.3pt;
+    line-height: 1.42;
   }
   .synthesis-box p {
-    margin: 0 0 3px 0;
+    margin: 0 0 5px 0;
+    break-inside: avoid;
   }
-  .synthesis-box p:last-child {
-    margin-bottom: 0;
+  .synthesis-box p:last-child { margin-bottom: 0; }
+  .synthesis-agent-strip {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 7.5pt;
+    color: #475569;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
-  /* Guidance Table */
-  .guidance-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 6.5pt;
-    margin-bottom: 5px;
+  /* Signals Grid */
+  .signals-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 8px;
+    break-inside: avoid;
   }
-  .guidance-table th {
-    background: #1e293b;
-    color: #ffffff;
-    font-size: 6.0pt;
-    font-weight: 800;
-    text-transform: uppercase;
-    padding: 2.5px 5px;
-    border: 1px solid #1e293b;
-    text-align: left;
+  .signal-card {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 3px solid #d97706;
+    border-radius: 3px;
+    padding: 5px 8px;
+    font-size: 7.9pt;
+    line-height: 1.35;
+    color: #334155;
   }
-  .guidance-table td {
-    padding: 2.5px 5px;
-    border: 1px solid #cbd5e1;
-    vertical-align: middle;
-  }
-  .guidance-table tr:nth-child(even) td {
+
+  /* Reading Guides */
+  .reading-guide {
     background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 3.5px solid #64748b;
+    border-radius: 3px;
+    padding: 6px 8px;
+    font-size: 7.6pt;
+    line-height: 1.36;
+    color: #334155;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    break-inside: avoid;
   }
-
-  /* Entity Overview Table */
-  .entity-overview-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 6.5pt;
+  .reading-guide-title {
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    font-size: 7.2pt;
     margin-bottom: 2px;
   }
-  .entity-overview-table th {
-    background: #0f172a;
-    color: #ffffff;
-    font-size: 6.0pt;
-    font-weight: 800;
-    text-transform: uppercase;
-    padding: 2.5px 5px;
-    border: 1px solid #0f172a;
-    text-align: left;
+
+  /* Charts */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
   }
-  .entity-overview-table td {
-    padding: 2.5px 5px;
+  .charts-grid-2col {
+    grid-template-columns: 1fr 1fr;
+  }
+  .chart-card {
+    background: #ffffff;
     border: 1px solid #cbd5e1;
-    vertical-align: middle;
+    border-radius: 4px;
+    padding: 6px;
+    text-align: center;
+    break-inside: avoid;
   }
-  .entity-overview-table tr:nth-child(even) td {
-    background: #f8fafc;
+  .chart-card img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
   }
 
-  /* Adversarial Dialectical Grid */
-  .adversarial-grid {
+  /* Empty Notice */
+  .empty-notice {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-size: 8.0pt;
+    color: #64748b;
+    font-style: italic;
+    margin-bottom: 8px;
+    break-inside: avoid;
+  }
+
+  /* Growth Drivers vs Risks (Dialectical Analysis) */
+  .adversarial-stack {
     display: flex;
-    gap: 6px;
-    margin-bottom: 4px;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .adversarial-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+    break-inside: avoid;
   }
   .adversarial-card {
-    flex: 1;
-    border-radius: 3px;
-    padding: 4px 6px;
-    font-size: 6.4pt;
+    border-radius: 4px;
+    padding: 7px 9px;
+    font-size: 8.0pt;
   }
   .bull-card {
     background: #f0fdf4;
     border: 1px solid #86efac;
-    border-left: 3px solid #16a34a;
+    border-left: 3.5px solid #16a34a;
   }
   .bear-card {
     background: #fef2f2;
     border: 1px solid #fca5a5;
-    border-left: 3px solid #dc2626;
+    border-left: 3.5px solid #dc2626;
   }
   .adversarial-card-header {
     display: flex;
@@ -597,34 +650,36 @@
     align-items: center;
     font-weight: 800;
     text-transform: uppercase;
-    font-size: 6.4pt;
-    margin-bottom: 3px;
-    border-bottom: 1px solid rgba(0,0,0,0.06);
-    padding-bottom: 2px;
+    font-size: 7.8pt;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    padding-bottom: 3px;
   }
   .bull-card .adversarial-card-header { color: #166534; }
   .bear-card .adversarial-card-header { color: #991b1b; }
   .catalyst-list {
     margin: 0;
-    padding-left: 11px;
-    line-height: 1.25;
+    padding-left: 14px;
+    line-height: 1.38;
   }
   .catalyst-list li {
-    margin-bottom: 2px;
+    margin-bottom: 3px;
+    break-inside: avoid;
   }
 
   /* Action Framework 3-Column Card */
   .framework-grid {
-    display: flex;
-    gap: 5px;
-    margin-bottom: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 8px;
+    break-inside: avoid;
   }
   .framework-card {
-    flex: 1;
-    border-radius: 3px;
-    padding: 4px 6px;
-    font-size: 6.2pt;
-    line-height: 1.25;
+    border-radius: 4px;
+    padding: 7px 8px;
+    font-size: 7.8pt;
+    line-height: 1.36;
   }
   .framework-hold {
     background: #f0fdf4;
@@ -644,40 +699,39 @@
   .framework-title {
     font-weight: 800;
     text-transform: uppercase;
-    font-size: 6.2pt;
-    margin-bottom: 3px;
+    font-size: 7.5pt;
+    margin-bottom: 4px;
   }
   .framework-hold .framework-title { color: #15803d; }
   .framework-reduce .framework-title { color: #b45309; }
   .framework-sell .framework-title { color: #b91c1c; }
   .framework-list {
     margin: 0;
-    padding-left: 10px;
+    padding-left: 13px;
   }
-  .framework-list li {
-    margin-bottom: 2px;
-  }
+  .framework-list li { margin-bottom: 3px; }
 
   /* Deductions Grid */
   .deductions-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 3px 5px;
-    margin-bottom: 2px;
+    gap: 6px;
+    margin-bottom: 8px;
   }
   .deduction-item {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-left: 2.5px solid #0f172a;
-    border-radius: 2px;
-    padding: 3px 5px;
-    font-size: 6.1pt;
-    line-height: 1.22;
+    border-left: 3px solid #0f172a;
+    border-radius: 3px;
+    padding: 5px 7px;
+    font-size: 7.8pt;
+    line-height: 1.34;
+    break-inside: avoid;
   }
   .deduction-num {
     font-weight: 800;
     color: #2563eb;
-    margin-right: 2px;
+    margin-right: 4px;
   }
   .deduction-title {
     font-weight: 800;
@@ -685,23 +739,24 @@
   }
   .deduction-body {
     color: #334155;
-    margin-top: 1px;
+    margin-top: 2px;
   }
 
   /* Specialist Agents Grid */
   .specialist-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    margin-bottom: 4px;
+    gap: 6px;
+    margin-bottom: 8px;
   }
   .agent-card {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 3px;
-    padding: 3.5px 5px;
-    font-size: 5.9pt;
-    line-height: 1.20;
+    border-radius: 4px;
+    padding: 6px 7px;
+    font-size: 7.4pt;
+    line-height: 1.32;
+    break-inside: avoid;
   }
   .agent-card-fin { border-top: 2.5px solid #2563eb; }
   .agent-card-val { border-top: 2.5px solid #7c3aed; }
@@ -716,128 +771,119 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
   .agent-badge {
     color: #ffffff;
-    font-size: 5.2pt;
+    font-size: 6.4pt;
     font-weight: 800;
-    padding: 0.5px 3px;
+    padding: 1px 4px;
     border-radius: 2px;
   }
   .agent-name {
     font-weight: 800;
     color: #0f172a;
-    margin-left: 2px;
-    font-size: 6.0pt;
+    margin-left: 3px;
+    font-size: 7.6pt;
   }
   .agent-conf {
-    font-size: 5.2pt;
+    font-size: 6.4pt;
     font-weight: 700;
     color: #64748b;
   }
-  .agent-synthesis-text {
-    color: #334155;
-  }
-  .cite-ref {
-    color: #2563eb;
-    font-weight: 700;
-  }
+  .agent-synthesis-text { color: #334155; }
+  .cite-ref { color: #2563eb; font-weight: 700; }
 
   /* Negative Disclosures */
   .disclosure-box {
     background: #fff1f2;
     border: 1px solid #fecdd3;
-    border-left: 3px solid #e11d48;
-    border-radius: 2px;
-    padding: 3px 6px;
-    font-size: 5.8pt;
-    line-height: 1.20;
+    border-left: 3.5px solid #e11d48;
+    border-radius: 3px;
+    padding: 6px 8px;
+    font-size: 7.6pt;
+    line-height: 1.34;
     color: #881337;
-    margin-bottom: 4px;
-  }
-  .disclosure-title {
-    font-weight: 800;
-    color: #9f1239;
-    text-transform: uppercase;
-    font-size: 5.9pt;
-    margin-bottom: 1px;
+    margin-bottom: 8px;
+    break-inside: avoid;
   }
 
-  /* Citations Table & Protocol */
+  /* Citations & Governance Tables */
   .citations-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 5.8pt;
-    margin-bottom: 4px;
+    font-size: 7.4pt;
+    table-layout: fixed;
   }
   .citations-table th {
     background: #0f172a;
     color: #ffffff;
-    font-size: 5.5pt;
+    font-size: 6.8pt;
     font-weight: 800;
     text-transform: uppercase;
-    padding: 2px 4px;
+    padding: 4px 5px;
     border: 1px solid #0f172a;
     text-align: left;
   }
   .citations-table td {
-    padding: 1.5px 4px;
+    padding: 3.5px 5px;
     border: 1px solid #cbd5e1;
-    vertical-align: middle;
+    vertical-align: top;
+    line-height: 1.32;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
-  .citations-table tr:nth-child(even) td {
-    background: #f8fafc;
-  }
+  .citations-table tr:nth-child(even) td { background: #f8fafc; }
 
   .governance-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 5.8pt;
-    margin-bottom: 3px;
+    font-size: 7.6pt;
+    break-inside: avoid;
   }
   .governance-table th {
     background: #1e293b;
     color: #ffffff;
-    font-size: 5.5pt;
+    font-size: 7.0pt;
     font-weight: 800;
     text-transform: uppercase;
-    padding: 2px 4px;
+    padding: 4px 6px;
     border: 1px solid #1e293b;
     text-align: left;
   }
   .governance-table td {
-    padding: 2px 4px;
+    padding: 4px 6px;
     border: 1px solid #cbd5e1;
-    vertical-align: middle;
+    vertical-align: top;
   }
-  .governance-table tr:nth-child(even) td {
-    background: #f8fafc;
+  .governance-table tr:nth-child(even) td { background: #f8fafc; }
+
+  .governance-footnote {
+    border-top: 1px solid #cbd5e1;
+    padding-top: 5px;
+    font-size: 7.2pt;
+    color: #64748b;
+    line-height: 1.35;
+    text-align: justify;
+    break-inside: avoid;
   }
 </style>
 </head>
 <body>
 
-{% set c = report.company or {} %}
-{% set is_comp = c.get('is_comparison', false) %}
-{% set comp_list = c.get('comparison', []) %}
-{% set cv = c.get('comparison_verdict') or {} %}
-{% set ad = c.get('action_decision') or {} %}
-{% set dp = c.get('discovery_portfolio') or {} %}
-{% set oa = report.overall_assessment or {} %}
-{% set df = report.decision_framework or {} %}
+{% set sec = namespace(n=0) %}
+{% macro next_sec() -%}
+  {%- set sec.n = sec.n + 1 -%}
+  {{ '%02d' % sec.n }}
+{%- endmacro %}
 
 <!-- =================================================================== -->
-<!-- PAGE 1: MASTHEAD (WHITE), INQUIRY, MARKET SITUATION & VERDICT       -->
+<!-- MASTHEAD, QUERY BANNER & EXECUTIVE SUMMARY                          -->
 <!-- =================================================================== -->
 <div class="brand-masthead">
   <div class="brand-masthead-left">
     {% if mark_uri %}
-      <img src="{{ mark_uri }}" class="brand-logo-img" alt="Logo" />
+      <img src="{{ mark_uri }}" class="brand-logo-img" alt="Artha AI Logo" />
     {% elif logo_uri %}
-      <img src="{{ logo_uri }}" class="brand-logo-img" alt="Logo" />
+      <img src="{{ logo_uri }}" class="brand-logo-img" alt="Artha AI Logo" />
     {% else %}
-      <div class="brand-logo-fallback">⯁</div>
+      <div class="brand-logo-fallback">A</div>
     {% endif %}
     <div>
       <div class="brand-title">Artha AI</div>
@@ -845,8 +891,8 @@
     </div>
   </div>
   <div class="brand-masthead-right">
-    <div class="masthead-badge">EQUITY RESEARCH DOSSIER · AUDIT GRADE</div>
-    <div class="masthead-meta">Date: 2026-10-14 · Primary Statutory Exchange Filings</div>
+    <div class="masthead-badge">Equity Research Report</div>
+    <div class="masthead-meta">Generated: {{ report_date }} · {{ header_entity }}</div>
   </div>
 </div>
 
@@ -855,10 +901,10 @@
     <span class="inquiry-badge">{{ 'Cohort Benchmark (' ~ comp_list|length ~ ' Peers)' if is_comp else ('Direct Action Directive' if ad else ('Discovery Allocation' if dp else 'Equity Analysis')) }}</span>
     <span class="inquiry-text">“{{ report.query }}”</span>
   </div>
-  <div class="inquiry-meta">Grounding: {{ oa.evidence_grounding_pct or 100.0 }}% Verified · {{ report.sources|length }} Primary Sources</div>
+  <div class="inquiry-meta">Grounding: {{ oa.evidence_grounding_pct if oa.evidence_grounding_pct is not none else 0 }}% · {{ report.sources|length }} Sources</div>
 </div>
 
-<!-- 5-KPI Executive Metric Strip -->
+<!-- 5-KPI Executive Strip -->
 <div class="kpi-strip">
   {% if is_comp and comp_list|length >= 2 %}
     <div class="kpi-card">
@@ -866,50 +912,56 @@
       <div class="kpi-value" style="color: #2563eb;">{{ comp_list|map(attribute='ticker')|join(' · ') }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Consensus Verdict</div>
-      <div class="kpi-value" style="color: #16a34a;">{{ oa.classification or 'BALANCED' }}</div>
+      <div class="kpi-label">Consensus Stance</div>
+      <div class="kpi-value" style="color: {{ '#d97706' if is_insufficient else '#16a34a' }};">{{ stance }}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Quality Outperformer</div>
-      <div class="kpi-value" style="color: #15803d;">{{ cv.winner_ticker or comp_list[0].ticker }} (Best Moat)</div>
+      <div class="kpi-value" style="color: #15803d;">{{ cv.winner_ticker or comp_list[0].ticker }}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Tactical Value Pick</div>
-      <div class="kpi-value" style="color: #2563eb;">{{ cv.value_ticker or comp_list[1].ticker }} (Discount + Yield)</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Evidence Grounding</div>
-      <div class="kpi-value" style="color: #2563eb;">{{ oa.evidence_grounding_pct or 100.0 }}% Verified</div>
-    </div>
-  {% else %}
-    <div class="kpi-card">
-      <div class="kpi-label">Consensus Stance</div>
-      <div class="kpi-value" style="color: #16a34a;">{{ oa.classification or 'BALANCED' }}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Quality Score</div>
-      <div class="kpi-value">8 / 8 · SOTA</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">{% if 'bank' in (c.name or '')|lower or 'bank' in (c.ticker or '')|lower %}Capital Adequacy{% else %}Balance Sheet{% endif %}</div>
-      <div class="kpi-value" style="color: #2563eb;">{% if 'bank' in (c.name or '')|lower or 'bank' in (c.ticker or '')|lower %}&gt;16% CRAR · Tier-1{% else %}Low Debt / High Cash{% endif %}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">{% if 'bank' in (c.name or '')|lower or 'bank' in (c.ticker or '')|lower %}Net Int. Margin{% else %}Operating Margin{% endif %}</div>
-      <div class="kpi-value" style="color: #16a34a;">{% if 'bank' in (c.name or '')|lower or 'bank' in (c.ticker or '')|lower %}3.8%–4.4% NIM{% else %}{{ (report.financial.get('metrics') or {}).get('opm_pct', '24.80%') }}{% endif %}</div>
+      <div class="kpi-value" style="color: #2563eb;">{{ cv.value_ticker or comp_list[1].ticker }}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Verified Citations</div>
-      <div class="kpi-value" style="color: #2563eb;">{{ report.sources|length }} Primary Links</div>
+      <div class="kpi-value" style="color: #2563eb;">{{ report.sources|length }} Links</div>
+    </div>
+  {% else %}
+    {% set is_bank = ('bank' in (c.name or '')|lower) or ('bank' in (c.ticker or '')|lower) %}
+    {% set fin_metrics = report.financial.get('metrics') or {} %}
+    {% set opm_val = fin_metrics.get('opm_pct') or c.get('opm') %}
+    {% set de_val = fin_metrics.get('debt_to_equity') or c.get('de') %}
+    <div class="kpi-card">
+      <div class="kpi-label">Consensus Stance</div>
+      <div class="kpi-value" style="color: {{ '#d97706' if is_insufficient else ('#dc2626' if stance in ['SELL', 'NEGATIVE'] else '#16a34a') }};">{{ stance }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Quality Score</div>
+      <div class="kpi-value">{{ (oa.quality_score ~ ' / 8') if oa.quality_score is not none else 'Not scored' }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">{{ 'Capital / Leverage' if is_bank else 'Debt / Equity' }}</div>
+      <div class="kpi-value" style="color: #2563eb;">{{ de_val or ('Not reported' if is_insufficient else 'Conservative') }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">{{ 'Net Int. Margin' if is_bank else 'Operating Margin' }}</div>
+      <div class="kpi-value" style="color: {{ '#64748b' if not opm_val else '#16a34a' }};">{{ opm_val or 'Not reported' }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Verified Citations</div>
+      <div class="kpi-value" style="color: #2563eb;">{{ report.sources|length }} Links</div>
     </div>
   {% endif %}
 </div>
 
-<!-- Dynamic Executive Decision & Consensus Verdict Hero -->
-<div class="verdict-hero">
+<!-- Executive Decision & Consensus Verdict Hero -->
+{% set hero_class = 'verdict-hero-amber' if is_insufficient or stance in ['CAUTIOUS', 'HOLD'] else ('verdict-hero-red' if stance in ['SELL', 'NEGATIVE'] else ('verdict-hero-blue' if stance == 'BALANCED' else '')) %}
+{% set pill_class = 'pill-green' if stance in ['BUY', 'CONSTRUCTIVE', 'POSITIVE'] else ('pill-blue' if stance == 'BALANCED' else ('pill-red' if stance in ['SELL', 'NEGATIVE'] else 'pill-amber')) %}
+<div class="verdict-hero {{ hero_class }}">
   <div class="verdict-header">
-    <span class="verdict-title">Executive Decision &amp; Consensus Verdict: {{ oa.classification or 'BALANCED' }}</span>
-    <span class="verdict-pill {{ 'pill-green' if oa.classification in ['BUY', 'CONSTRUCTIVE', 'POSITIVE'] else ('pill-blue' if oa.classification == 'BALANCED' else 'pill-amber') }}">{{ oa.classification or 'BALANCED' }}</span>
+    <span class="verdict-title">Executive Decision &amp; Consensus Verdict: {{ stance }}</span>
+    <span class="verdict-pill {{ pill_class }}">{{ stance }}</span>
   </div>
 
   {% if is_comp and cv.winner_name %}
@@ -919,7 +971,7 @@
         <div class="winner-entity-name">{{ cv.winner_name }}</div>
         <div class="winner-desc">{{ cv.winner_reason }}</div>
         <div class="winner-horizon-box horizon-outperformer">
-          <strong>Long-Term (3–5+ Yrs):</strong> BUY &amp; HOLD / SYSTEMATIC ACCUMULATION — Core wealth compounding anchor.
+          <strong>Long-Term (3–5+ Yrs):</strong> Core compounding anchor where margin durability and capital efficiency support long-term holding.
         </div>
       </div>
       <div class="winner-card winner-card-value">
@@ -927,54 +979,53 @@
         <div class="winner-entity-name">{{ cv.value_name }}</div>
         <div class="winner-desc">{{ cv.value_reason }}</div>
         <div class="winner-horizon-box horizon-value">
-          <strong>Short-to-Medium (6–18 Mos):</strong> TACTICAL ACCUMULATION / VALUE BUY — Multiple re-rating potential + yield buffer.
+          <strong>Tactical Value (6–18 Mos):</strong> Relative valuation discount and payout support provide upside if execution stabilizes.
         </div>
+      </div>
+    </div>
+    {% if cv.hold_vs_sell_guidance %}
+      <div class="actionable-directive-banner">
+        <strong>Actionable Guidance (Hold vs Sell):</strong> {{ cv.hold_vs_sell_guidance }}
+      </div>
+    {% endif %}
+  {% elif ad.headline %}
+    <div style="font-size: 8.8pt; font-weight: 800; color: #1e3a8a; margin-bottom: 5px;">{{ ad.headline }}</div>
+    <div class="winner-grid">
+      <div class="winner-card winner-card-outperformer">
+        <strong style="color: #166534; font-size: 7.4pt; text-transform: uppercase;">Existing Shareholders</strong>
+        <div style="color: #334155; font-size: 8.0pt; margin-top: 2px;">{{ ad.existing_holders | bold_directive }}</div>
+      </div>
+      <div class="winner-card winner-card-value">
+        <strong style="color: #1e40af; font-size: 7.4pt; text-transform: uppercase;">Fresh Capital Deployment</strong>
+        <div style="color: #334155; font-size: 8.0pt; margin-top: 2px;">{{ ad.fresh_buyers | bold_directive }}</div>
       </div>
     </div>
     <div class="actionable-directive-banner">
-      <strong>Actionable Guidance (Hold vs Sell):</strong> {{ cv.hold_vs_sell_guidance }}
-    </div>
-  {% elif ad.headline %}
-    <div style="margin-top: 2px; margin-bottom: 3px;">
-      <div style="font-size: 7.6pt; font-weight: 800; color: #1e3a8a; margin-bottom: 2px;">{{ ad.headline }}</div>
-      <div style="display: flex; gap: 5px; margin-bottom: 2px;">
-        <div style="flex: 1; background: #f0fdf4; border: 1px solid #86efac; border-radius: 2px; padding: 2.5px 5px;">
-          <strong style="color: #166534; font-size: 5.8pt; text-transform: uppercase;">Existing Shareholders:</strong>
-          <div style="color: #334155; font-size: 6.2pt;">{{ ad.existing_holders | bold_directive }}</div>
-        </div>
-        <div style="flex: 1; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 2px; padding: 2.5px 5px;">
-          <strong style="color: #1e40af; font-size: 5.8pt; text-transform: uppercase;">Fresh Capital Deployment:</strong>
-          <div style="color: #334155; font-size: 6.2pt;">{{ ad.fresh_buyers | bold_directive }}</div>
-        </div>
-      </div>
-      <div class="actionable-directive-banner">
-        <strong>Horizon &amp; Exit Trigger:</strong> {{ ad.long_term_directive | bold_directive }} | <strong>When to Sell:</strong> {{ ad.sell_triggers | bold_directive }}
-      </div>
+      <strong>Horizon &amp; Exit Trigger:</strong> {{ ad.long_term_directive | bold_directive }} | <strong>When to Sell:</strong> {{ ad.sell_triggers | bold_directive }}
     </div>
   {% elif dp.headline %}
-    <div style="margin-top: 2px; margin-bottom: 3px;">
-      <div style="font-size: 7.6pt; font-weight: 800; color: #1e3a8a; margin-bottom: 2px;">{{ dp.headline }}</div>
-      <div style="font-size: 6.4pt; color: #334155; margin-bottom: 2px;">{{ dp.summary }}</div>
+    <div style="font-size: 8.8pt; font-weight: 800; color: #1e3a8a; margin-bottom: 3px;">{{ dp.headline }}</div>
+    <div style="font-size: 8.2pt; color: #334155; margin-bottom: 4px;">{{ dp.summary }}</div>
+    {% if dp.deployment_strategy %}
       <div class="actionable-directive-banner">
         <strong>Capital Strategy:</strong> {{ dp.deployment_strategy }}
       </div>
-    </div>
+    {% endif %}
   {% else %}
-    <div style="margin-top: 2px; margin-bottom: 2px;">
-      <div style="font-size: 7.2pt; font-weight: 700; color: #0f172a;">{{ oa.rationale }}</div>
-      <div class="actionable-directive-banner" style="margin-top: 2px;">
-        <strong>Actionable Guidance:</strong> Defensive balance sheet and predictable cash flow defend holding thesis; stagger new purchases on valuation pullbacks.
-      </div>
+    <div style="font-size: 8.6pt; font-weight: 700; color: #0f172a; line-height: 1.4;">
+      {{ oa.rationale or 'Evidence from this run is currently limited; review verified findings and evidence gaps below before making any capital decision.' }}
     </div>
   {% endif %}
 </div>
 
-<!-- Section: Current Market Situation, 2-Month Trajectory & Stock Price Snapshot -->
+<!-- Market Situation Snapshot -->
+{% if (is_comp and comp_list|length >= 1) or c.get('ticker') or c.get('name') or c.get('market_situation_story') %}
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-title-text">Current Market Situation, 2-Month Trajectory &amp; Stock Price Snapshot</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Market Situation &amp; Price Snapshot</span>
   </div>
-  <span class="sec-sub-tag">• Live Market Dynamics</span>
+  <span class="sec-sub-tag">• Market Context</span>
 </div>
 <div class="market-situation-grid">
   {% if is_comp and comp_list|length >= 1 %}
@@ -985,17 +1036,17 @@
             <span class="market-entity-ticker">{{ item.ticker }}</span>
             <span class="market-entity-name">{{ item.name }}</span>
           </div>
-          <div class="market-price-tag">{{ item.price }}</div>
+          <div class="market-price-tag">{{ item.price or 'Price unavailable' }}</div>
         </div>
         <div class="market-stats-row">
-          <span><strong>52-Wk:</strong> {{ item.range_52w }}</span>
-          <span><strong>ATH / ATL:</strong> {{ item.ath or '₹4,592' }} / {{ item.atl or '₹105' }}</span>
-          <span><strong>1-Yr:</strong> <span class="trend-up">{{ item.trend_1y or '+14.8%' }}</span></span>
-          <span><strong>Cycle:</strong> <span class="{{ 'trend-down' if '-' in (item.recent_trend or item.recent_trend_2m or '') else 'trend-up' }}">{{ item.recent_trend or item.recent_trend_2m }}</span></span>
+          {% if item.range_52w %}<span><strong>52-Wk:</strong> {{ item.range_52w }}</span>{% endif %}
+          {% if item.ath or item.atl %}<span><strong>ATH / ATL:</strong> {{ item.ath or '—' }} / {{ item.atl or '—' }}</span>{% endif %}
+          {% if item.trend_1y %}<span><strong>1-Yr:</strong> <span class="{{ 'trend-down' if '-' in item.trend_1y else 'trend-up' }}">{{ item.trend_1y }}</span></span>{% endif %}
+          {% if item.recent_trend or item.recent_trend_2m %}<span><strong>Recent:</strong> <span class="{{ 'trend-down' if '-' in (item.recent_trend or item.recent_trend_2m or '') else 'trend-up' }}">{{ item.recent_trend or item.recent_trend_2m }}</span></span>{% endif %}
         </div>
-        <div class="market-story-text">
-          {{ item.market_situation_story }}
-        </div>
+        {% if item.market_situation_story %}
+          <div class="market-story-text">{{ item.market_situation_story }}</div>
+        {% endif %}
       </div>
     {% endfor %}
   {% else %}
@@ -1003,63 +1054,67 @@
       <div class="market-card-top">
         <div>
           <span class="market-entity-ticker">{{ c.ticker or 'EQUITY' }}</span>
-          <span class="market-entity-name">{{ c.name or 'Evaluated Enterprise' }}</span>
+          <span class="market-entity-name">{{ c.name or 'Evaluated Company' }}</span>
         </div>
-        <div class="market-price-tag">{{ c.current_price or c.price or 'Market Quote' }}</div>
+        <div class="market-price-tag">{{ c.current_price or c.price or 'Quote unavailable' }}</div>
       </div>
-      <div class="market-stats-row">
-        <span><strong>52-Week:</strong> {{ c.range_52w or 'Trading Channel' }}</span>
-        <span><strong>ATH / ATL:</strong> {{ c.ath or '₹4,592' }} / {{ c.atl or '₹105' }}</span>
-        <span><strong>1-Yr:</strong> <span class="trend-up">{{ c.trend_1y or '+14.8%' }}</span></span>
-        <span><strong>Recent Trend:</strong> <span class="{{ 'trend-down' if '-' in (c.recent_trend or c.recent_trend_2m or '') else 'trend-up' }}">{{ c.recent_trend or c.recent_trend_2m or 'Consolidating' }}</span></span>
-      </div>
+      {% if c.range_52w or c.ath or c.atl or c.trend_1y or c.recent_trend or c.recent_trend_2m %}
+        <div class="market-stats-row">
+          {% if c.range_52w %}<span><strong>52-Wk:</strong> {{ c.range_52w }}</span>{% endif %}
+          {% if c.ath or c.atl %}<span><strong>ATH / ATL:</strong> {{ c.ath or '—' }} / {{ c.atl or '—' }}</span>{% endif %}
+          {% if c.trend_1y %}<span><strong>1-Yr:</strong> <span class="{{ 'trend-down' if '-' in c.trend_1y else 'trend-up' }}">{{ c.trend_1y }}</span></span>{% endif %}
+          {% if c.recent_trend or c.recent_trend_2m %}<span><strong>Recent:</strong> <span class="{{ 'trend-down' if '-' in (c.recent_trend or c.recent_trend_2m or '') else 'trend-up' }}">{{ c.recent_trend or c.recent_trend_2m }}</span></span>{% endif %}
+        </div>
+      {% endif %}
       <div class="market-story-text">
-        {{ c.market_situation_story or (c.name ~ ' trades at ' ~ (c.current_price or 'market levels') ~ ', defended by proven balance sheet durability and audited statutory earnings.') }}
+        {{ c.market_situation_story or ((c.name or c.ticker or 'This company') ~ ' market snapshot based on verified provider quotes and filings retrieved in this run.') }}
       </div>
     </div>
-    <div class="market-entity-card" style="border-left: 3px solid #2563eb;">
+    <div class="market-entity-card">
       <div class="market-card-top">
         <div>
-          <span class="role-badge" style="font-size: 5.6pt;">★ {{ c.role_badge or 'INVESTMENT PERSONA' }}</span>
-          <div style="font-size: 6.8pt; font-weight: 800; color: #1e3a8a; margin-top: 1px;">{{ c.investment_role or 'Long-Term Compounder' }}</div>
+          <span class="role-badge">{{ c.role_badge or 'COMPANY PROFILE' }}</span>
+          <div style="font-size: 8.6pt; font-weight: 800; color: #1e3a8a; margin-top: 3px;">{{ c.investment_role or 'Evaluated Equity' }}</div>
         </div>
-        <div class="action-pill" style="font-size: 5.6pt;">{{ c.action_stance or 'ACCUMULATE ON DIPS' }}</div>
+        {% if c.action_stance %}<div class="action-pill">{{ c.action_stance }}</div>{% endif %}
       </div>
       <div class="market-stats-row">
-        <span><strong>Suited Horizon:</strong> {{ c.investment_horizon or 'Long-Term (3–5+ Yrs)' }}</span>
-        <span><strong>Operating OPM:</strong> {{ c.opm or '20.0%' }}</span>
-        <span><strong>Leverage:</strong> {{ c.de or '0.10x D/E' }}</span>
+        <span><strong>Horizon:</strong> {{ c.investment_horizon or 'Long-Term (3–5+ Yrs)' }}</span>
+        {% if c.opm %}<span><strong>OPM:</strong> {{ c.opm }}</span>{% endif %}
+        {% if c.de %}<span><strong>Leverage:</strong> {{ c.de }}</span>{% endif %}
       </div>
-      <div class="market-story-text">
-        {{ c.investment_difference or ('Defensive balance sheet, sticky enterprise relationships, and proven capital return track record provide multi-year compounding safety.') }}
-      </div>
+      {% if c.investment_difference %}
+        <div class="market-story-text">{{ c.investment_difference }}</div>
+      {% endif %}
     </div>
   {% endif %}
 </div>
+{% endif %}
 
-<!-- Section: Investment Differences or Core Strategic Pillars Rubric -->
+<!-- Investment Differences or Strategic Pillars -->
 {% if is_comp and cv.investment_differences %}
   <div class="sec-header">
     <div class="sec-num-title">
-      <span class="sec-title-text">Investment Differences: How These Companies Differ for Your Investment</span>
+      <span class="sec-num-badge">{{ next_sec() }}</span>
+      <span class="sec-title-text">Investment Differences Across Cohort</span>
     </div>
     <span class="sec-sub-tag">• Capital Allocation Rubric</span>
   </div>
   <table class="investment-diff-table">
     <thead>
       <tr>
-        <th style="width: 13%;">Company</th>
-        <th style="width: 21%;">Investment Persona &amp; Role</th>
-        <th style="width: 15%; text-align: center;">Best Suited Horizon</th>
-        <th style="width: 35%;">Why Buy This Over Peers (Plain English)</th>
-        <th style="width: 16%; text-align: center;">Action Directive</th>
+        <th style="width: 14%;">Company</th>
+        <th style="width: 22%;">Investment Persona &amp; Role</th>
+        <th style="width: 14%; text-align: center;">Suited Horizon</th>
+        <th style="width: 35%;">Key Differentiator (Plain English)</th>
+        <th style="width: 15%; text-align: center;">Stance</th>
       </tr>
     </thead>
     <tbody>
       {% for diff in cv.investment_differences %}
         <tr>
-          <td><strong>{{ diff.ticker }}</strong><div style="font-size: 5.4pt; color: #64748b;">{{ diff.name }}</div></td>
-          <td><span class="role-badge">{{ diff.role_badge }}</span><div style="font-size: 5.6pt; color: #334155; margin-top: 1px;">{{ diff.investment_role }}</div></td>
+          <td><strong>{{ diff.ticker }}</strong><div style="font-size: 7.0pt; color: #64748b;">{{ diff.name }}</div></td>
+          <td><span class="role-badge">{{ diff.role_badge }}</span><div style="font-size: 7.4pt; color: #334155; margin-top: 2px;">{{ diff.investment_role }}</div></td>
           <td style="text-align: center; font-weight: 700;">{{ diff.investment_horizon }}</td>
           <td>{{ diff.investment_difference }}</td>
           <td style="text-align: center;"><span class="action-pill">{{ diff.action_stance }}</span></td>
@@ -1070,17 +1125,18 @@
 {% elif c.strategic_pillars %}
   <div class="sec-header">
     <div class="sec-num-title">
-      <span class="sec-title-text">Core Investment Thesis &amp; Strategic Pillars Rubric</span>
+      <span class="sec-num-badge">{{ next_sec() }}</span>
+      <span class="sec-title-text">Core Investment Thesis &amp; Strategic Pillars</span>
     </div>
-    <span class="sec-sub-tag">• Strategic Research Framework</span>
+    <span class="sec-sub-tag">• Thesis Breakdown</span>
   </div>
   <table class="investment-diff-table">
     <thead>
       <tr>
-        <th style="width: 22%;">Strategic Pillar</th>
-        <th style="width: 26%;">Audited Fundamental Metric</th>
-        <th style="width: 38%;">Strategic Analysis &amp; Analytical Context</th>
-        <th style="width: 14%; text-align: center;">Pillar Status</th>
+        <th style="width: 23%;">Strategic Pillar</th>
+        <th style="width: 25%;">Measured Metric</th>
+        <th style="width: 38%;">Analytical Context</th>
+        <th style="width: 14%; text-align: center;">Status</th>
       </tr>
     </thead>
     <tbody>
@@ -1096,68 +1152,72 @@
   </table>
 {% endif %}
 
-<!-- Executive Analytical Synthesis & Plain-Language Guidance -->
+<!-- Executive Analytical Synthesis -->
+{% if report.executive_summary %}
 <div class="sec-header">
   <div class="sec-num-title">
+    <span class="sec-num-badge">{{ next_sec() }}</span>
     <span class="sec-title-text">Executive Analytical Synthesis &amp; Plain-Language Guidance</span>
   </div>
   <span class="sec-sub-tag">• Multi-Agent Consensus</span>
 </div>
 <div class="synthesis-box">
   {{ report.executive_summary | bold_headings }}
-  <div style="margin-top: 3px; padding-top: 2.5px; border-top: 1px dashed #cbd5e1; font-size: 5.6pt; color: #475569; display: flex; flex-wrap: wrap; gap: 3px 8px;">
-    {% for n in report.agent_notes if n.agent in ['workforce', 'management', 'news', 'growth'] and n.findings %}
-      {% set badge_color = '#0284c7' if n.agent == 'workforce' else ('#334155' if n.agent == 'management' else ('#d97706' if n.agent == 'news' else '#16a34a')) %}
-      {% set title_label = 'Hiring & Talent' if n.agent == 'workforce' else ('Management & Governance' if n.agent == 'management' else ('News & Catalysts' if n.agent == 'news' else 'Growth Pipeline')) %}
-      <span><strong style="color: {{ badge_color }};">{{ title_label }}:</strong> {{ n.findings[0].claim|truncate(120, False, '...') }}</span>
-    {% endfor %}
-  </div>
+  {% set highlight_notes = [] %}
+  {% for n in report.agent_notes if n.agent in ['workforce', 'management', 'news', 'growth'] and n.findings %}
+    {% set _ = highlight_notes.append(n) %}
+  {% endfor %}
+  {% if highlight_notes %}
+    <div class="synthesis-agent-strip">
+      {% for n in highlight_notes %}
+        {% set badge_color = '#0284c7' if n.agent == 'workforce' else ('#334155' if n.agent == 'management' else ('#d97706' if n.agent == 'news' else '#16a34a')) %}
+        {% set title_label = 'Hiring & Talent' if n.agent == 'workforce' else ('Management & Governance' if n.agent == 'management' else ('News & Catalysts' if n.agent == 'news' else 'Growth Pipeline')) %}
+        <div><strong style="color: {{ badge_color }};">{{ title_label }}:</strong> {{ n.findings[0].claim|truncate(160, False, '...') }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
 </div>
+{% endif %}
 
-{% if not is_comp %}
-<!-- Section: Catalysts That Could Change Our View (Single Entity Thesis Protection) -->
-<div class="sec-header" style="margin-top: 3px;">
+<!-- Strategic Pivot Catalysts -->
+{% if report.what_could_change_view %}
+<div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-title-text">Strategic Pivot Catalysts: What Could Change Our View</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">What Could Change Our View</span>
   </div>
   <span class="sec-sub-tag">• Early-Warning Signals</span>
 </div>
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 2px;">
-  {% for item in report.what_could_change_view[:2] %}
-    <div style="background: #fffbeb; border: 1px solid #fde68a; border-left: 2.5px solid #d97706; border-radius: 2px; padding: 2.5px 5px; font-size: 5.9pt; line-height: 1.22; color: #334155;">
-      <span style="color: #92400e; font-weight: 800;">⚡ Signal {{ loop.index }}:</span> {{ item }}
+<div class="signals-grid">
+  {% for item in report.what_could_change_view[:4] %}
+    <div class="signal-card">
+      <span style="color: #92400e; font-weight: 800;">Signal {{ loop.index }}:</span> {{ item }}
     </div>
   {% endfor %}
 </div>
 {% endif %}
-<div class="page-break"></div>
 
 <!-- =================================================================== -->
-<!-- PAGE 2: MULTIPLES MATRIX, QUARTERLY PROGRESSION & VALUATION         -->
+<!-- FUNDAMENTALS, BENCHMARKING, QUARTERS & CHARTS                       -->
 <!-- =================================================================== -->
-<div class="running-header-strip">
-  <div class="running-header-left">Artha AI Research | {% if is_comp %}{{ c.get('comparison_title') or (comp_list|map(attribute='ticker')|join(' vs ')) or 'Peer Analysis' }}{% else %}{{ c.get('name') or c.get('ticker') or 'Equity Research' }}{% endif %} (Fundamentals &amp; Growth Drivers)</div>
-  <div class="running-header-right">Page 2 · Fundamental Core, Scenarios &amp; Dialectic</div>
-</div>
-
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">01</span>
-    <span class="sec-title-text">Core Fundamental Multiples Audit &amp; Multi-Entity Benchmarking</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Fundamental Multiples &amp; Financial Health</span>
   </div>
-  <span class="sec-sub-tag">• Audited Primary Statements</span>
+  <span class="sec-sub-tag">• Reported Statements</span>
 </div>
-<div class="sub-sec-desc">Statutory capital efficiency, valuation multiples, and operational benchmarks from filed disclosures.</div>
+<div class="sub-sec-desc">Capital efficiency, valuation multiples, and operational benchmarks from verified disclosures.</div>
 
 {% if is_comp and comp_list|length >= 2 %}
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 25%;">Financial / Operational Metric</th>
+        <th style="width: 24%;">Financial / Operational Metric</th>
         {% for c_item in comp_list %}
           <th style="text-align: right;">{{ c_item.ticker }} (Reported)</th>
         {% endfor %}
-        <th style="width: 14%; text-align: right;">Sector Benchmark</th>
+        <th style="width: 14%; text-align: right;">Sector Baseline</th>
         <th style="width: 18%; text-align: center;">Cohort Takeaway</th>
       </tr>
     </thead>
@@ -1165,7 +1225,7 @@
       <tr>
         <td><strong>Operating Margin (OPM)</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 800; {{ 'color: #15803d;' if loop.first else '' }}">{{ c_item.opm }}</td>
+          <td style="text-align: right; font-weight: 800; {{ 'color: #15803d;' if loop.first else '' }}">{{ c_item.opm or '—' }}</td>
         {% endfor %}
         <td style="text-align: right;">21.0%</td>
         <td style="text-align: center;"><span class="tag-green">{{ cv.winner_ticker or comp_list[0].ticker }} Advantage</span></td>
@@ -1173,85 +1233,69 @@
       <tr>
         <td><strong>Return on Equity (ROE)</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 800; {{ 'color: #15803d;' if loop.first else '' }}">{{ c_item.roe }}</td>
+          <td style="text-align: right; font-weight: 800; {{ 'color: #15803d;' if loop.first else '' }}">{{ c_item.roe or '—' }}</td>
         {% endfor %}
         <td style="text-align: right;">25.0%</td>
-        <td style="text-align: center;"><span class="tag-green">{{ cv.winner_ticker or comp_list[0].ticker }} Industry Leader</span></td>
+        <td style="text-align: center;"><span class="tag-green">{{ cv.winner_ticker or comp_list[0].ticker }} Leader</span></td>
       </tr>
       <tr>
         <td><strong>Net Profit Margin (NPM)</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 700;">{{ c_item.npm }}</td>
+          <td style="text-align: right; font-weight: 700;">{{ c_item.npm or '—' }}</td>
         {% endfor %}
         <td style="text-align: right;">16.0%</td>
-        <td style="text-align: center;"><span class="tag-green">High Conversion</span></td>
+        <td style="text-align: center;"><span class="tag-green">Margin Conversion</span></td>
       </tr>
       <tr>
         <td><strong>Debt / Equity Ratio</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 700;">{{ c_item.de }}</td>
+          <td style="text-align: right; font-weight: 700;">{{ c_item.de or '—' }}</td>
         {% endfor %}
         <td style="text-align: right;">&lt; 0.20x</td>
-        <td style="text-align: center;"><span class="tag-blue">All Low Leverage</span></td>
+        <td style="text-align: center;"><span class="tag-blue">Balance Sheet</span></td>
       </tr>
       <tr>
         <td><strong>Trailing P/E Ratio</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 800; {{ 'color: #2563eb;' if c_item.ticker == cv.value_ticker else '' }}">{{ c_item.pe }}</td>
+          <td style="text-align: right; font-weight: 800; {{ 'color: #2563eb;' if c_item.ticker == cv.value_ticker else '' }}">{{ c_item.pe or '—' }}</td>
         {% endfor %}
         <td style="text-align: right;">24.0x</td>
-        <td style="text-align: center;"><span class="tag-blue">{{ cv.value_ticker or comp_list[1].ticker }} Value Play</span></td>
+        <td style="text-align: center;"><span class="tag-blue">{{ cv.value_ticker or comp_list[1].ticker }} Value</span></td>
       </tr>
       <tr>
         <td><strong>Price-to-Book (P/B)</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 700;">{{ c_item.pb }}</td>
+          <td style="text-align: right; font-weight: 700;">{{ c_item.pb or '—' }}</td>
         {% endfor %}
         <td style="text-align: right;">9.5x</td>
         <td style="text-align: center;"><span class="tag-amber">Valuation Spread</span></td>
       </tr>
       <tr>
-        <td><strong>Annual Cash Revenue</strong></td>
+        <td><strong>Annual Revenue</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 800;">{{ c_item.revenue }}</td>
+          <td style="text-align: right; font-weight: 800;">{{ c_item.revenue or '—' }}</td>
         {% endfor %}
-        <td style="text-align: right;">Enterprise Scale</td>
+        <td style="text-align: right;">Scale</td>
         <td style="text-align: center;"><span class="tag-green">Top-Line Scale</span></td>
       </tr>
       <tr>
         <td><strong>Dividend Yield</strong></td>
         {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 800; {{ 'color: #2563eb;' if c_item.ticker == cv.value_ticker else '' }}">{{ c_item.dividend_yield }}</td>
+          <td style="text-align: right; font-weight: 800; {{ 'color: #2563eb;' if c_item.ticker == cv.value_ticker else '' }}">{{ c_item.dividend_yield or '—' }}</td>
         {% endfor %}
         <td style="text-align: right;">2.5%</td>
-        <td style="text-align: center;"><span class="tag-blue">Steady Payout</span></td>
-      </tr>
-      <tr>
-        <td><strong>Workforce Headcount</strong></td>
-        {% for c_item in comp_list %}
-          <td style="text-align: right;">{{ c_item.headcount }}</td>
-        {% endfor %}
-        <td style="text-align: right;">Global Scale</td>
-        <td style="text-align: center;"><span class="tag-blue">Delivery Reach</span></td>
-      </tr>
-      <tr>
-        <td><strong>Voluntary LTM Attrition</strong></td>
-        {% for c_item in comp_list %}
-          <td style="text-align: right; font-weight: 700;">{{ c_item.attrition }}</td>
-        {% endfor %}
-        <td style="text-align: right;">13.0%</td>
-        <td style="text-align: center;"><span class="tag-green">Normalized Churn</span></td>
+        <td style="text-align: center;"><span class="tag-blue">Cash Payout</span></td>
       </tr>
     </tbody>
   </table>
-{% else %}
+{% elif report.financial.get('ratios_table') %}
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 25%;">Measured Ratio</th>
+        <th style="width: 24%;">Measured Ratio</th>
         <th style="width: 15%; text-align: right;">Reported Value</th>
-        <th style="width: 15%; text-align: center;">Verdict Tag</th>
-        <th style="width: 45%;">Metric Meaning &amp; Formula</th>
+        <th style="width: 13%; text-align: center;">Signal</th>
+        <th style="width: 48%;">Plain-English Meaning &amp; Formula</th>
       </tr>
     </thead>
     <tbody>
@@ -1262,111 +1306,127 @@
           <td style="text-align: center;">
             <span class="{{ 'tag-green' if row.verdict_tag == 'GOOD' else ('tag-red' if row.verdict_tag == 'BAD' else 'tag-amber') }}">{{ row.verdict_tag or 'WATCH' }}</span>
           </td>
-          <td>{{ row.meaning }} <span style="color: #64748b; font-size: 5.5pt;">(Formula: {{ row.formula }})</span></td>
-        </tr>
-      {% else %}
-        <tr>
-          <td colspan="4" style="text-align: center; color: #64748b; padding: 8px 4px; font-style: italic;">
-            No audited ratios recorded. Primary filings require a valid corporate security to calculate deterministic multiples.
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% endif %}
-
-{% if not is_comp and report.financial.get('peer_benchmarks') %}
-  <div style="margin-top: 4px; margin-bottom: 2px;">
-    <div class="sec-num-title" style="margin-bottom: 2px;">
-      <span class="sec-num-badge" style="background: #1e3a8a;">01B</span>
-      <span class="sec-title-text" style="color: #1e3a8a;">Sector Multiples &amp; Operating Benchmark ({{ c.ticker }} vs {{ report.financial.peer_benchmarks.sector_name }})</span>
-    </div>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th style="width: 25%;">Operational / Financial Metric</th>
-          <th style="width: 15%; text-align: right; background: #1e3a8a; color: #fff;">{{ report.financial.peer_benchmarks.target_ticker }} (Target)</th>
-          <th style="width: 15%; text-align: right;">{{ report.financial.peer_benchmarks.peer1_ticker }}</th>
-          <th style="width: 15%; text-align: right;">{{ report.financial.peer_benchmarks.peer2_ticker }}</th>
-          <th style="width: 15%; text-align: right;">{{ report.financial.peer_benchmarks.peer3_ticker }}</th>
-          <th style="width: 15%; text-align: center;">Sector Baseline</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in report.financial.peer_benchmarks.rows %}
-          <tr>
-            <td><strong>{{ row.metric }}</strong></td>
-            <td style="text-align: right; font-weight: 800; color: #1e3a8a; background: #f8fafc;">{{ row.target }}</td>
-            <td style="text-align: right; font-weight: 700;">{{ row.peer1 }}</td>
-            <td style="text-align: right; font-weight: 700;">{{ row.peer2 }}</td>
-            <td style="text-align: right; font-weight: 700;">{{ row.peer3 }}</td>
-            <td style="text-align: center;"><span class="tag-blue">{{ row.sector }}</span></td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{% endif %}
-
-<div class="reading-guide">
-  <div class="reading-guide-title">[I] Dual Reading Guide (Beginner &amp; Advanced Investor)</div>
-  <div><strong>Beginner Reading Guide:</strong> {% if 'bank' in (c.name or '')|lower or 'bank' in (c.ticker or '')|lower or (is_comp and cv.winner_ticker in ['HDFCBANK', 'ICICIBANK', 'SBIN', 'KOTAKBANK']) %}Net Interest Margin (NIM) measures how profitably the bank lends money compared to what it pays depositors. Return on Assets (ROA &gt; 2.0%) shows strong management efficiency. High Capital Adequacy (&gt;16% CRAR) and low bad loans (Net NPA &lt; 0.5%) guarantee high financial safety.{% else %}Operating margin (OPM) shows how many rupees of operating profit the company keeps from every ₹100 of revenue. Return on Equity (ROE) measures how well management turns shareholder capital into profit. Low debt (&lt; 0.3x) means high balance-sheet safety.{% endif %}</div>
-  <div><strong>Fundamental Context:</strong> Cross-peer operational benchmarking isolates fixed-cost absorption efficiency, underwriting spread defense, and capital return discipline across reporting periods.</div>
-</div>
-
-<!-- Section 02: Audited Quarterly Trajectory -->
-<div class="sec-header">
-  <div class="sec-num-title">
-    <span class="sec-num-badge">02</span>
-    <span class="sec-title-text">Audited Quarterly Financial Progression (2025–2026 Reporting Cycles)</span>
-  </div>
-  <span class="sec-sub-tag">• Statutory Earnings Velocity</span>
-</div>
-<div class="sub-sec-desc">Fiscal periods mapped to corporate March 31 year-end cycle (Q1 = Apr-Jun, Q4 = Jan-Mar, Q3 = Oct-Dec, Q2 = Jul-Sep).</div>
-
-{% if is_comp and comp_list|length >= 2 %}
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th style="width: 25%;">Reporting Quarter</th>
-        {% for c in comp_list %}
-          <th style="text-align: center;">{{ c.ticker }} Rev (PAT)</th>
-        {% endfor %}
-        {% if comp_list|length == 2 %}
-          <th style="width: 25%; text-align: center;">Relative Execution Spread</th>
-        {% endif %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for q_idx in [0, 1, 2, 3] %}
-        {% set q_labels = ['Q1 FY27 (ended 2026-06-30)', 'Q4 FY26 (ended 2026-03-31)', 'Q3 FY26 (ended 2025-12-31)', 'Q2 FY26 (ended 2025-09-30)'] %}
-        <tr>
-          <td><strong>{{ q_labels[q_idx] }}</strong></td>
-          {% for c in comp_list %}
-            {% set c_quarters = (report.financial.get('comparison_quarterly') or {}).get(c.ticker) or [] %}
-            {% set q_row = c_quarters[q_idx] if c_quarters|length > q_idx else {} %}
-            <td style="text-align: center; font-weight: 700;">
-              {{ q_row.revenue or '—' }} <span style="color: #15803d;">({{ q_row.net_profit or '—' }})</span>
-              {% if q_row.yoy_growth %}<div style="font-size: 5.4pt; color: #166534; font-weight: 600;">{{ q_row.yoy_growth }}</div>{% endif %}
-            </td>
-          {% endfor %}
-          {% if comp_list|length == 2 %}
-            <td style="text-align: center; color: #15803d; font-weight: 700;">
-              {{ '+12.1% YoY vs +9.5% YoY' if q_idx == 0 else ('+5.4% QoQ vs +4.8% QoQ' if q_idx == 1 else ('+5.8% QoQ vs +4.2% QoQ' if q_idx == 2 else '+4.1% QoQ vs +3.9% QoQ')) }}
-            </td>
-          {% endif %}
+          <td>{{ row.meaning }} <span style="color: #64748b; font-size: 7.2pt;">({{ row.formula }})</span></td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
 {% else %}
+  <div class="empty-notice">No verified financial ratios were established for this run. Primary filings require a resolved corporate ticker and validated statement inputs.</div>
+{% endif %}
+
+{% if not is_comp and report.financial.get('peer_benchmarks') and report.financial.peer_benchmarks.get('rows') %}
+  <div class="sec-header">
+    <div class="sec-num-title">
+      <span class="sec-num-badge">{{ next_sec() }}</span>
+      <span class="sec-title-text">Sector Multiples &amp; Peer Benchmark ({{ c.ticker }} vs {{ report.financial.peer_benchmarks.sector_name }})</span>
+    </div>
+    <span class="sec-sub-tag">• Relative Valuation</span>
+  </div>
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 30%;">Reporting Quarter</th>
-        <th style="width: 25%; text-align: right;">Revenue (Topline)</th>
-        <th style="width: 25%; text-align: right;">Net Profit (PAT)</th>
-        <th style="width: 20%; text-align: center;">YoY Revenue Growth</th>
+        <th style="width: 25%;">Metric</th>
+        <th style="width: 15%; text-align: right; background: #1e3a8a;">{{ report.financial.peer_benchmarks.target_ticker }} (Target)</th>
+        <th style="width: 15%; text-align: right;">{{ report.financial.peer_benchmarks.peer1_ticker }}</th>
+        <th style="width: 15%; text-align: right;">{{ report.financial.peer_benchmarks.peer2_ticker }}</th>
+        <th style="width: 15%; text-align: right;">{{ report.financial.peer_benchmarks.peer3_ticker }}</th>
+        <th style="width: 15%; text-align: center;">Sector Baseline</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in report.financial.peer_benchmarks.rows %}
+        <tr>
+          <td><strong>{{ row.metric }}</strong></td>
+          <td style="text-align: right; font-weight: 800; color: #1e3a8a; background: #f8fafc;">{{ row.target }}</td>
+          <td style="text-align: right; font-weight: 700;">{{ row.peer1 }}</td>
+          <td style="text-align: right; font-weight: 700;">{{ row.peer2 }}</td>
+          <td style="text-align: right; font-weight: 700;">{{ row.peer3 }}</td>
+          <td style="text-align: center;"><span class="tag-blue">{{ row.sector }}</span></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+
+{% if (is_comp and comp_list|length >= 2) or report.financial.get('ratios_table') %}
+<div class="reading-guide">
+  <div class="reading-guide-title">How to Read These Ratios</div>
+  <div>{% if 'bank' in (c.name or '')|lower or 'bank' in (c.ticker or '')|lower or (is_comp and cv.winner_ticker in ['HDFCBANK', 'ICICIBANK', 'SBIN', 'KOTAKBANK']) %}<strong>Net Interest Margin (NIM)</strong> measures lending profitability vs deposit costs. <strong>Return on Assets (ROA)</strong> shows asset efficiency, while <strong>Capital Adequacy (CRAR)</strong> and low <strong>Net NPA</strong> measure balance-sheet safety.{% else %}<strong>Operating margin (OPM)</strong> shows how much operating profit the company keeps per ₹100 of sales before interest and tax. <strong>Return on Equity (ROE)</strong> measures profit generated per ₹100 of shareholder equity. Low <strong>Debt/Equity</strong> indicates lower financial leverage risk.{% endif %}</div>
+</div>
+{% endif %}
+
+<!-- Visual Charts (Generated via Matplotlib) -->
+{% set chart_fin = charts.get('financial_metrics') %}
+{% set chart_bal = charts.get('thematic_balance') or charts.get('scorecard') %}
+{% if chart_fin or chart_bal %}
+<div class="sec-header">
+  <div class="sec-num-title">
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Visual Financial &amp; Evidence Charts</span>
+  </div>
+  <span class="sec-sub-tag">• Quantitative Summary</span>
+</div>
+<div class="charts-grid {{ 'charts-grid-2col' if chart_fin and chart_bal else '' }}">
+  {% if chart_fin %}
+    <div class="chart-card">
+      <img src="{{ chart_fin }}" alt="Financial Metrics Chart" />
+    </div>
+  {% endif %}
+  {% if chart_bal %}
+    <div class="chart-card">
+      <img src="{{ chart_bal }}" alt="Evidence Balance Chart" />
+    </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Quarterly Progression -->
+<div class="sec-header">
+  <div class="sec-num-title">
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Recent Quarterly Financial Progression</span>
+  </div>
+  <span class="sec-sub-tag">• Earnings Trajectory</span>
+</div>
+<div class="sub-sec-desc">Reported revenue, net profit (PAT), and period-over-period revenue change across recent quarters.</div>
+
+{% if is_comp and comp_list|length >= 2 %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width: 26%;">Reporting Quarter</th>
+        {% for c_item in comp_list %}
+          <th style="text-align: center;">{{ c_item.ticker }} Revenue (PAT)</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for q_idx in [0, 1, 2, 3] %}
+        {% set first_q = ((report.financial.get('comparison_quarterly') or {}).get(comp_list[0].ticker) or []) %}
+        {% set period_label = first_q[q_idx].period if first_q|length > q_idx else ('Quarter ' ~ (q_idx + 1)) %}
+        <tr>
+          <td><strong>{{ period_label }}</strong></td>
+          {% for c_item in comp_list %}
+            {% set c_quarters = (report.financial.get('comparison_quarterly') or {}).get(c_item.ticker) or [] %}
+            {% set q_row = c_quarters[q_idx] if c_quarters|length > q_idx else {} %}
+            <td style="text-align: center; font-weight: 700;">
+              {{ q_row.revenue or '—' }} <span style="color: #15803d;">({{ q_row.net_profit or '—' }})</span>
+              {% if q_row.yoy_growth %}<div style="font-size: 7.2pt; color: #166534;">{{ q_row.yoy_growth }}</div>{% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% elif report.financial.get('quarterly_table') %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width: 32%;">Reporting Quarter</th>
+        <th style="width: 24%; text-align: right;">Revenue (Topline)</th>
+        <th style="width: 24%; text-align: right;">Net Profit (PAT)</th>
+        <th style="width: 20%; text-align: center;">Reported Growth</th>
       </tr>
     </thead>
     <tbody>
@@ -1375,267 +1435,232 @@
           <td><strong>{{ row.period }}</strong></td>
           <td style="text-align: right; font-weight: 700;">{{ row.revenue }}</td>
           <td style="text-align: right; font-weight: 700; color: #15803d;">{{ row.net_profit }}</td>
-          <td style="text-align: center; color: #15803d; font-weight: 700;">{{ row.yoy_growth }}</td>
-        </tr>
-      {% else %}
-        <tr>
-          <td colspan="4" style="text-align: center; color: #64748b; padding: 8px 4px; font-style: italic;">
-            No quarterly financial filings recorded.
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% endif %}
-
-<!-- Section 03: Valuation Sensitivity Analysis (Moved to Page 2 to eliminate whitespace) -->
-<div class="sec-header">
-  <div class="sec-num-title">
-    <span class="sec-num-badge">03</span>
-    <span class="sec-title-text">Valuation Sensitivity Analysis (P/E Multiple Scenarios)</span>
-  </div>
-  <span class="sec-sub-tag">• Static Earnings Stress-Testing</span>
-</div>
-<div class="sub-sec-desc">Isolating how market mood alone affects implied share prices if underlying company earnings stay identical.</div>
-
-{% if is_comp and comp_list|length >= 2 %}
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th style="width: 18%;">Investor Sentiment Mood</th>
-        {% for c in comp_list %}
-          <th style="text-align: center;">{{ c.ticker }} Implied Price</th>
-        {% endfor %}
-        <th style="width: 38%;">Operating Scenario &amp; Multiple Context</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for sc in report.valuation_scenarios %}
-        <tr>
-          <td><strong>{{ loop.cycle('Gloomy / Trough', "Today's Baseline", 'More Positive', 'Peak Optimism') }}</strong></td>
-          {% for c in comp_list %}
-            <td style="text-align: center; font-weight: 800; color: #1e293b;">
-              {{ (sc.peer_prices or {}).get(c.ticker) or (sc.c1_price if loop.first else sc.c2_price) }}
-              <span style="color: #64748b; font-size: 5.6pt;">({{ (sc.peer_pes or {}).get(c.ticker) or (sc.c1_pe if loop.first else sc.c2_pe) }})</span>
-            </td>
-          {% endfor %}
-          <td>{{ sc.description }}</td>
+          <td style="text-align: center; color: {{ '#dc2626' if '-' in (row.yoy_growth or '') else '#15803d' }}; font-weight: 700;">{{ row.yoy_growth or '—' }}</td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
 {% else %}
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th style="width: 20%;">Investor Sentiment Mood</th>
-        <th style="width: 20%; text-align: center;">P/E Multiple</th>
-        <th style="width: 20%; text-align: center;">Implied Price</th>
-        <th style="width: 40%;">Operating Scenario &amp; Multiple Context</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for sc in report.valuation_scenarios %}
-        <tr>
-          <td><strong>{{ loop.cycle('Gloomy / Trough', "Today's Baseline", 'More Positive', 'Peak Optimism') }}</strong></td>
-          <td style="text-align: center; font-weight: 800;">{{ sc.multiple }}</td>
-          <td style="text-align: center; font-weight: 800; color: #2563eb;">{{ sc.implied_price }}</td>
-          <td>{{ sc.description }}</td>
-        </tr>
-      {% else %}
-        <tr>
-          <td colspan="4" style="text-align: center; color: #64748b; padding: 8px 4px; font-style: italic;">
-            No valuation scenarios modeled. Static earnings stress-testing requires verified trailing EPS and multiple bands.
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="empty-notice">No quarterly financial filing series recorded for this run.</div>
 {% endif %}
 
-<div class="reading-guide" style="margin-bottom: 0;">
-  <div class="reading-guide-title">[I] How to Interpret Valuation Scenarios</div>
-  <div><strong>Beginner Guide:</strong> This table does not predict the future price. It answers: <em>"If the company continues to earn the same profit, what would the stock be worth if investors become very fearful (Gloomy) or very optimistic (Peak)?"</em></div>
-  <div><strong>Valuation Context:</strong> Mechanical sensitivity isolates equity multiple compression risk against multiple expansion upside, calibrating margin of safety relative to historical cycle bands.</div>
-</div>
-
-<!-- Section 04: Growth Drivers vs Vulnerabilities (NO ANIMAL ICONS) -->
+<!-- Valuation Sensitivity -->
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">04</span>
-    <span class="sec-title-text">Evidence Balance: Strategic Growth Drivers vs Downside Vulnerabilities</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Valuation Sensitivity (P/E Multiple Scenarios)</span>
+  </div>
+  <span class="sec-sub-tag">• Static Earnings Stress-Test</span>
+</div>
+<div class="sub-sec-desc">Illustrates how implied share prices vary under different P/E sentiment multiples assuming constant trailing earnings.</div>
+
+{% if report.valuation_scenarios %}
+  {% if is_comp and comp_list|length >= 2 %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 20%;">Sentiment Scenario</th>
+          {% for c_item in comp_list %}
+            <th style="text-align: center;">{{ c_item.ticker }} Implied Price</th>
+          {% endfor %}
+          <th style="width: 38%;">Scenario Context</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sc in report.valuation_scenarios %}
+          <tr>
+            <td><strong>{{ loop.cycle('Gloomy / Trough', "Today's Baseline", 'More Positive', 'Peak Optimism') }}</strong></td>
+            {% for c_item in comp_list %}
+              <td style="text-align: center; font-weight: 800; color: #1e293b;">
+                {{ (sc.peer_prices or {}).get(c_item.ticker) or (sc.c1_price if loop.first else sc.c2_price) }}
+                <span style="color: #64748b; font-size: 7.2pt;">({{ (sc.peer_pes or {}).get(c_item.ticker) or (sc.c1_pe if loop.first else sc.c2_pe) }})</span>
+              </td>
+            {% endfor %}
+            <td>{{ sc.description }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 22%;">Sentiment Scenario</th>
+          <th style="width: 16%; text-align: center;">P/E Multiple</th>
+          <th style="width: 18%; text-align: center;">Implied Price</th>
+          <th style="width: 44%;">Scenario Context</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sc in report.valuation_scenarios %}
+          <tr>
+            <td><strong>{{ loop.cycle('Gloomy / Trough', "Today's Baseline", 'More Positive', 'Peak Optimism') }}</strong></td>
+            <td style="text-align: center; font-weight: 800;">{{ sc.multiple }}</td>
+            <td style="text-align: center; font-weight: 800; color: #2563eb;">{{ sc.implied_price }}</td>
+            <td>{{ sc.description }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+  <div class="reading-guide">
+    <div class="reading-guide-title">How to Interpret Valuation Scenarios</div>
+    <div>These scenarios are not price targets. They answer: <em>"If trailing earnings remain unchanged, what would the share price equal if market sentiment compresses (Gloomy) or expands (Peak)?"</em></div>
+  </div>
+{% else %}
+  <div class="empty-notice">No valuation sensitivity scenarios modeled. Verified share price and trailing EPS inputs are required.</div>
+{% endif %}
+
+<!-- Growth Drivers vs Downside Risks -->
+<div class="sec-header">
+  <div class="sec-num-title">
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Evidence Balance: Growth Drivers vs Downside Risks</span>
   </div>
   <span class="sec-sub-tag">• Dialectical Analysis</span>
 </div>
-<div class="sub-sec-desc">Primary growth drivers pitted against downside operational risks and thesis friction points.</div>
+<div class="sub-sec-desc">Verified positive thesis drivers weighed against downside risks and thesis vulnerabilities.</div>
 
-<div class="adversarial-grid">
-  <div class="adversarial-card bull-card">
-    <div class="adversarial-card-header">
-      <span>[+] Strategic Growth Drivers &amp; Catalysts</span>
-      <span class="tag-green">{{ report.bull_case|length }} Verified Factors</span>
+{% if report.bull_case or report.bear_case %}
+  {% set use_stack = (report.bull_case|length + report.bear_case|length) > 8 %}
+  <div class="{{ 'adversarial-stack' if use_stack else 'adversarial-grid' }}">
+    <div class="adversarial-card bull-card">
+      <div class="adversarial-card-header">
+        <span>[+] Strategic Growth Drivers &amp; Catalysts</span>
+        <span class="tag-green">{{ report.bull_case|length }} Factors</span>
+      </div>
+      {% if report.bull_case %}
+        <ul class="catalyst-list">
+          {% for item in report.bull_case %}
+            {% if item.startswith('[') and ']' in item %}
+              {% set parts = item.split(']', 1) %}
+              <li><span class="entity-tag entity-tag-bull">{{ parts[0][1:] }}</span>{{ parts[1].strip() }}</li>
+            {% else %}
+              <li>{{ item }}</li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div style="color: #64748b; font-style: italic;">No verified upside catalysts recorded in this run.</div>
+      {% endif %}
     </div>
-    <ul class="catalyst-list">
-      {% for item in report.bull_case %}
-        {% if item.startswith('[') and ']' in item %}
-          {% set parts = item.split(']', 1) %}
-          {% set t_badge = parts[0][1:] %}
-          <li><span class="entity-tag entity-tag-bull">{{ t_badge }}</span> {{ parts[1].strip() }}</li>
-        {% else %}
-          <li>{{ item }}</li>
-        {% endif %}
-      {% endfor %}
-    </ul>
-  </div>
-  <div class="adversarial-card bear-card">
-    <div class="adversarial-card-header">
-      <span>[-] Downside Risks &amp; Thesis Vulnerabilities</span>
-      <span class="tag-red">{{ report.bear_case|length }} Risk Factors</span>
+    <div class="adversarial-card bear-card">
+      <div class="adversarial-card-header">
+        <span>[-] Downside Risks &amp; Vulnerabilities</span>
+        <span class="tag-red">{{ report.bear_case|length }} Risks</span>
+      </div>
+      {% if report.bear_case %}
+        <ul class="catalyst-list">
+          {% for item in report.bear_case %}
+            {% if item.startswith('[') and ']' in item %}
+              {% set parts = item.split(']', 1) %}
+              <li><span class="entity-tag entity-tag-bear">{{ parts[0][1:] }}</span>{{ parts[1].strip() }}</li>
+            {% else %}
+              <li>{{ item }}</li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div style="color: #64748b; font-style: italic;">No verified downside risks recorded in this run.</div>
+      {% endif %}
     </div>
-    <ul class="catalyst-list">
-      {% for item in report.bear_case %}
-        {% if item.startswith('[') and ']' in item %}
-          {% set parts = item.split(']', 1) %}
-          {% set t_badge = parts[0][1:] %}
-          <li><span class="entity-tag entity-tag-bear">{{ t_badge }}</span> {{ parts[1].strip() }}</li>
-        {% else %}
-          <li>{{ item }}</li>
-        {% endif %}
-      {% endfor %}
-    </ul>
   </div>
-</div>
-
-<div class="page-break"></div>
+{% else %}
+  <div class="empty-notice">No supported growth drivers or downside risks were established from verified evidence.</div>
+{% endif %}
 
 <!-- =================================================================== -->
-<!-- PAGE 3: ACTION FRAMEWORK, INVESTOR GUIDANCE, MONITORING & DEDUCTIONS -->
+<!-- ACTION FRAMEWORK, GUIDANCE, WATCHLIST & REASONED DEDUCTIONS         -->
 <!-- =================================================================== -->
-<div class="running-header-strip">
-  <div class="running-header-left">Artha AI Research | {% if is_comp %}{{ c.get('comparison_title') or (comp_list|map(attribute='ticker')|join(' vs ')) or 'Peer Analysis' }}{% else %}{{ c.get('name') or c.get('ticker') or 'Equity Research' }}{% endif %} (Action Framework &amp; Watchlist)</div>
-  <div class="running-header-right">Page 3 · Portfolio Actions &amp; Reasoned Deductions</div>
-</div>
-
-
-
-<!-- Section 05: Situational Investment Action Framework (Hold / Reduce / Sell) -->
+{% if df.get('hold_when') or df.get('reduce_when') or df.get('sell_when') %}
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">05</span>
-    <span class="sec-title-text">Investment Action Framework: Should You Hold, Reduce, or Sell?</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Situational Action Framework: Hold, Reduce, or Sell</span>
   </div>
-  <span class="sec-sub-tag">• Situational Discipline</span>
+  <span class="sec-sub-tag">• Decision Criteria</span>
 </div>
-<div class="sub-sec-desc">Objective decision parameters governing portfolio allocation, holding thresholds, and exit triggers.</div>
-
 <div class="framework-grid">
   <div class="framework-card framework-hold">
-    <div class="framework-title">✓ Hold is Defensible When:</div>
+    <div class="framework-title">✓ Hold When</div>
     <ul class="framework-list">
       {% for item in df.get('hold_when', []) %}
         <li>{{ item }}</li>
       {% else %}
-        <li>You hold a multi-year investment horizon (3–5+ years).</li>
-        <li>Operating margins (OPM) remain protected against industry compression.</li>
-        <li>Balance sheet maintains conservative leverage with clean cash backing.</li>
+        <li>Core fundamentals remain aligned with investment thesis.</li>
       {% endfor %}
     </ul>
   </div>
   <div class="framework-card framework-reduce">
-    <div class="framework-title">⚠ Reduce is Defensible When:</div>
+    <div class="framework-title">⚠ Reduce When</div>
     <ul class="framework-list">
       {% for item in df.get('reduce_when', []) %}
         <li>{{ item }}</li>
       {% else %}
-        <li>Position exceeds prudent portfolio concentration limits (&gt;15–20%).</li>
-        <li>Near-term liquidity required within 6–12 months.</li>
-        <li>Valuation multiples re-rate aggressively ahead of earnings fundamentals.</li>
+        <li>Position exceeds prudent portfolio concentration limits.</li>
       {% endfor %}
     </ul>
   </div>
   <div class="framework-card framework-sell">
-    <div class="framework-title">✗ Sell is Defensible When:</div>
+    <div class="framework-title">✗ Sell / Re-evaluate When</div>
     <ul class="framework-list">
       {% for item in df.get('sell_when', []) %}
         <li>{{ item }}</li>
       {% else %}
-        <li>Sequential operating margins deteriorate for multiple quarters.</li>
-        <li>Structural competitive pricing power or economic moat dissolves.</li>
-        <li>Severe regulatory impairment, governance failure, or cash-flow distress.</li>
+        <li>Operating margins or competitive moat deteriorate structurally.</li>
       {% endfor %}
     </ul>
   </div>
 </div>
+{% endif %}
 
-<!-- Section 06: Investor Profile Guidance: Your Situation vs Recommended Action -->
+{% if not is_insufficient %}
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">06</span>
-    <span class="sec-title-text">Investor Profile Guidance: Your Situation vs Recommended Action</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Investor Profile Guidance</span>
   </div>
-  <span class="sec-sub-tag">• Portfolio Action Rubric</span>
+  <span class="sec-sub-tag">• Situational Reference</span>
 </div>
 {% if is_comp and comp_list|length >= 2 %}
 <table class="guidance-table">
   <thead>
     <tr>
-      <th style="width: 23%;">Your Situation / Profile</th>
+      <th style="width: 24%;">Investor Situation</th>
       {% for item in comp_list %}
-        <th style="width: {{ (54 / comp_list|length)|round }}%;">
-          Action for {{ item.ticker }} ({{ item.name|truncate(18, True, '') }})
-        </th>
+        <th>{{ item.ticker }}</th>
       {% endfor %}
-      <th style="width: 23%;">Comparative Allocation Stance</th>
+      <th style="width: 24%;">Comparative Stance</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td><strong>Already own shares (3–5 yr horizon)</strong></td>
       {% for item in comp_list %}
-        <td>
-          <strong style="color: #15803d;">{{ item.ticker }}: {{ item.action_stance or 'HOLD' }}.</strong>
-          {{ item.investment_difference or ('Defended by conservative leverage (' ~ (item.de or '0.1x D/E') ~ ') and resilient OPM (' ~ (item.opm or '20%+') ~ '). Panic selling at sentiment troughs is unwarranted.') }}
-        </td>
+        <td><strong style="color: #15803d;">{{ item.action_stance or 'HOLD' }}.</strong> {{ item.investment_difference or ('Leverage: ' ~ (item.de or 'N/A') ~ ', OPM: ' ~ (item.opm or 'N/A')) }}</td>
       {% endfor %}
-      <td>
-        <strong style="color: #15803d;">Hold both positions.</strong> Core cash generation across both franchises remains healthy. If rebalancing, overweight {{ comp_list[0].ticker }} for defensive margin preservation.
-      </td>
+      <td><strong style="color: #15803d;">Monitor core execution.</strong> Favor {{ comp_list[0].ticker }} where margin stability is higher.</td>
     </tr>
     <tr>
-      <td><strong>Deploying new capital today</strong></td>
+      <td><strong>Deploying new capital</strong></td>
       {% for item in comp_list %}
-        <td>
-          <strong style="color: #2563eb;">{{ item.ticker }}: Stagger in 2–3 installments.</strong>
-          Accumulate during valuation pullbacks into technical support. Avoid lump-sum entry at current cycle multiples.
-        </td>
+        <td><strong style="color: #2563eb;">Stagger entries.</strong> Accumulate in tranches on pullbacks rather than single lump-sum deployment.</td>
       {% endfor %}
-      <td>
-        <strong style="color: #2563eb;">Staggered Accumulation:</strong> Deploy 60% of new capital into {{ comp_list[0].ticker }} (superior margin defense &amp; lower churn) and 40% into {{ comp_list[1].ticker }} on confirmed margin turnaround.
-      </td>
+      <td><strong style="color: #2563eb;">Staggered allocation:</strong> Split deployment across {{ comp_list|map(attribute='ticker')|join(' & ') }} based on valuation comfort.</td>
     </tr>
     <tr>
-      <td><strong>Position exceeds &gt;15–20% or need cash soon</strong></td>
+      <td><strong>High concentration (&gt;15–20%)</strong></td>
       {% for item in comp_list %}
-        <td>
-          <strong style="color: #b45309;">{{ item.ticker }}: Trim to target weight.</strong>
-          Rebalance to preserve prudent single-stock risk caps (&lt;10–12%) without liquidating core compounding base.
-        </td>
+        <td><strong style="color: #b45309;">Trim to target weight.</strong> Keep single-stock exposure within risk limits.</td>
       {% endfor %}
-      <td>
-        <strong style="color: #b45309;">Rebalancing Protocol:</strong> Trim {{ comp_list[1].ticker }} first if its higher volatility conflicts with near-term liquidity requirements.
-      </td>
+      <td><strong style="color: #b45309;">Rebalance gradually:</strong> Trim higher-volatility positions first if near-term liquidity is needed.</td>
     </tr>
     <tr>
-      <td><strong>Thesis Breakdown / Exit Trigger (When to Sell)</strong></td>
+      <td><strong>Thesis breakdown / exit trigger</strong></td>
       {% for item in comp_list %}
-        <td>
-          <strong style="color: #b91c1c;">{{ item.ticker }} Exit:</strong>
-          Re-evaluate/exit if operating margin slips persistently below baseline ({{ item.opm or '20%' }}) for 2+ quarters or client attrition accelerates.
-        </td>
+        <td><strong style="color: #b91c1c;">Exit check:</strong> Re-evaluate if operating margin drops persistently below {{ item.opm or 'baseline' }} for 2+ quarters.</td>
       {% endfor %}
-      <td>
-        <strong style="color: #b91c1c;">Exit Priority:</strong> Re-evaluate exposure if sequential organic volume growth contracts for two consecutive quarters across either franchise.
-      </td>
+      <td><strong style="color: #b91c1c;">Exit discipline:</strong> Reassess if sequential revenue or margin contraction persists across two quarters.</td>
     </tr>
   </tbody>
 </table>
@@ -1643,59 +1668,46 @@
 <table class="guidance-table">
   <thead>
     <tr>
-      <th style="width: 32%;">Your Situation / Investor Profile</th>
-      <th style="width: 68%;">Actionable Guidance &amp; Analytical Reasoning for {{ c.name or c.ticker or 'Evaluated Stock' }} ({{ c.ticker or 'TCS' }})</th>
+      <th style="width: 34%;">Investor Situation</th>
+      <th style="width: 66%;">Analytical Guidance for {{ c.name or c.ticker or 'Evaluated Stock' }}</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td><strong>I already own {{ c.ticker or 'shares' }} and have a 3–5 year horizon</strong></td>
-      <td>
-        <strong style="color: #15803d;">Hold {{ c.ticker or '' }} is defensible.</strong>
-        Fundamental cash generation and balance sheet ({{ c.de or '<0.25x D/E' }}) remain solid; operating margins ({{ c.opm or '20%+' }}) defend against cyclical downswings. Panic selling at cyclical sentiment pullbacks is unwarranted.
-      </td>
+      <td><strong>Already hold shares (3–5 yr horizon)</strong></td>
+      <td><strong style="color: #15803d;">{{ c.action_stance or 'Hold / Review' }}.</strong> Monitor balance sheet ({{ c.de or 'leverage N/A' }}) and operating margin ({{ c.opm or 'OPM N/A' }}) across quarterly filings.</td>
     </tr>
     <tr>
-      <td><strong>I want to deploy new money into {{ c.ticker or 'this stock' }} today</strong></td>
-      <td>
-        <strong style="color: #2563eb;">Stagger {{ c.ticker or '' }} purchases (Do not lump-sum).</strong>
-        Accumulate in 2–3 installments during temporary pullbacks into valuation support zones rather than chasing short-term market momentum.
-      </td>
+      <td><strong>Deploying new capital</strong></td>
+      <td><strong style="color: #2563eb;">Stagger purchases in tranches.</strong> Avoid lump-sum entry; use pullbacks and review valuation scenarios above.</td>
     </tr>
     <tr>
-      <td><strong>{{ c.ticker or 'Position' }} exceeds &gt;15–20% of my total portfolio or I need cash soon</strong></td>
-      <td>
-        <strong style="color: #b45309;">Consider trimming/rebalancing {{ c.ticker or '' }}.</strong>
-        Prudent portfolio sizing dictates managing concentration limits rather than dumping all shares at once.
-      </td>
+      <td><strong>Position &gt;15–20% or near-term cash need</strong></td>
+      <td><strong style="color: #b45309;">Rebalance position sizing.</strong> Trim excess concentration to match portfolio risk limits and liquidity horizon.</td>
     </tr>
     <tr>
-      <td><strong>Operating margins compress persistently below baselines or clients leave</strong></td>
-      <td>
-        <strong style="color: #b91c1c;">Re-evaluate / Exit {{ c.ticker or '' }}.</strong>
-        Fundamental investment thesis breaks if pricing power dissolves or margins contract sequentially for 2+ consecutive quarters.
-      </td>
+      <td><strong>Thesis breakdown / exit trigger</strong></td>
+      <td><strong style="color: #b91c1c;">Re-evaluate or exit.</strong> Trigger review if margins contract sequentially for 2+ quarters or governance/cash-flow risks emerge.</td>
     </tr>
   </tbody>
 </table>
 {% endif %}
+{% endif %}
 
-<!-- Section 07: Quarterly Monitoring Indicators -->
+{% if report.monitoring_indicators %}
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">07</span>
-    <span class="sec-title-text">Quarterly Monitoring Indicators &amp; Early-Warning Triggers</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Quarterly Monitoring Watchlist</span>
   </div>
-  <span class="sec-sub-tag">• Falsification Rubric</span>
+  <span class="sec-sub-tag">• Falsification Triggers</span>
 </div>
-<div class="sub-sec-desc">Key operational indicators to audit during quarterly statutory filings.</div>
-
 <table class="data-table">
   <thead>
     <tr>
-      <th style="width: 30%;">Performance Indicator</th>
-      <th style="width: 35%;">Supports Holding Stance (+)</th>
-      <th style="width: 35%;">Weakens Stance / Exit Trigger (–)</th>
+      <th style="width: 28%;">Indicator</th>
+      <th style="width: 36%;">Supports Thesis (+)</th>
+      <th style="width: 36%;">Weakens Thesis (–)</th>
     </tr>
   </thead>
   <tbody>
@@ -1708,51 +1720,43 @@
     {% endfor %}
   </tbody>
 </table>
+{% endif %}
 
-<!-- Section 08: Step-by-Step Reasoned Deductions (10 Step Rigor) -->
+{% if report.reasoned_deductions %}
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">08</span>
-    <span class="sec-title-text">How the Stance Was Reached: Step-by-Step Reasoned Deductions</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Step-by-Step Reasoned Deductions</span>
   </div>
-  <span class="sec-sub-tag">• 10 Step Rigor</span>
+  <span class="sec-sub-tag">• Analytical Chain</span>
 </div>
-
 <div class="deductions-grid">
   {% for step in report.reasoned_deductions %}
-    {% set parts = step.split(': ') %}
-    {% set title_part = parts[0] if parts|length > 1 else 'Step ' ~ loop.index %}
+    {% set parts = step.split(': ', 1) %}
+    {% set title_part = parts[0] if parts|length > 1 else ('Step ' ~ loop.index) %}
     {% set body_part = parts[1] if parts|length > 1 else step %}
     <div class="deduction-item">
       <div>
         <span class="deduction-num">STEP {{ '%02d' % loop.index }}</span>
-        <span class="deduction-title">{{ title_part.split('. ')[1] if '. ' in title_part else title_part }}</span>
+        <span class="deduction-title">{{ title_part.split('. ', 1)[1] if '. ' in title_part else title_part }}</span>
       </div>
       <div class="deduction-body">{{ body_part }}</div>
     </div>
   {% endfor %}
 </div>
-
-<div class="page-break"></div>
+{% endif %}
 
 <!-- =================================================================== -->
-<!-- PAGE 4: SPECIALIST MULTI-AGENT GRID, CITATIONS & GOVERNANCE         -->
+<!-- SPECIALIST COVERAGE, BOUNDARIES, CITATIONS & GOVERNANCE             -->
 <!-- =================================================================== -->
-<div class="running-header-strip">
-  <div class="running-header-left">Artha AI Research | Specialist Multi-Agent Audit &amp; Primary Sources</div>
-  <div class="running-header-right">Page 4 · Autonomous Intelligence &amp; Governance</div>
-</div>
-
-<!-- Section 09: 9 Specialist Agents Dense Audit Grid -->
+{% if report.agent_notes %}
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">09</span>
-    <span class="sec-title-text">Specialist Multi-Agent Reasoning &amp; Audited Findings Grid</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Specialist Research Coverage Grid</span>
   </div>
-  <span class="sec-sub-tag">• 9 Isolated Specialists</span>
+  <span class="sec-sub-tag">• {{ report.agent_notes|length }} Specialists</span>
 </div>
-<div class="sub-sec-desc">9 autonomous specialist agents analyzing isolated domains against statutory filings and primary exchanges.</div>
-
 <div class="specialist-grid">
   {% for note in report.agent_notes %}
     {% set badge_class = 'agent-card-fin' if note.agent == 'financial' else ('agent-card-val' if note.agent == 'valuation' else ('agent-card-mkt' if note.agent == 'market' else ('agent-card-grw' if note.agent == 'growth' else ('agent-card-nws' if note.agent == 'news' else ('agent-card-org' if note.agent == 'workforce' else ('agent-card-rsk' if note.agent == 'risk' else ('agent-card-mot' if note.agent == 'industry' else 'agent-card-gov'))))))) %}
@@ -1765,153 +1769,125 @@
           <span class="agent-badge" style="background: {{ badge_bg }};">{{ badge_code }}</span>
           <span class="agent-name">{{ note.label }}</span>
         </div>
-        <span class="agent-conf">{{ note.confidence|upper }}</span>
+        <span class="agent-conf">{{ (note.confidence or note.status or '')|upper }}</span>
       </div>
-      <div class="agent-synthesis-text">
-        {{ note.thought|truncate(140, False, '...') }}
-      </div>
+      {% if note.thought %}
+        <div class="agent-synthesis-text">{{ note.thought|truncate(130, False, '...') }}</div>
+      {% endif %}
       {% if note.findings %}
-        <div style="margin-top: 2px; font-size: 5.5pt; color: #0f172a; font-weight: 600;">
-          • Finding: {{ note.findings[0].claim|truncate(125, False, '...') }}
-          {% if note.findings[0].citations %}
-            <span class="cite-ref">[{{ note.findings[0].citations|join(', ') }}]</span>
-          {% endif %}
+        <div style="margin-top: 3px; color: #0f172a; font-weight: 600;">
+          • {{ note.findings[0].claim|truncate(120, False, '...') }}
+          {% if note.findings[0].citations %}<span class="cite-ref">[{{ note.findings[0].citations|join(', ') }}]</span>{% endif %}
         </div>
       {% endif %}
-      <div style="margin-top: 2px; font-size: 5.1pt; color: #64748b; font-style: italic;">
-        Library/Provider: {{ note.provider or 'Yahoo Finance (yfinance) &amp; Primary Filings' }}
-      </div>
     </div>
   {% endfor %}
 </div>
+{% endif %}
 
-<!-- Section 10: Intentional Analysis Boundaries & Negative Disclosures -->
+{% if report.intentional_limitations or report.evidence_gaps %}
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">10</span>
-    <span class="sec-title-text">Intentional Analysis Boundaries &amp; Negative Disclosures</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Analysis Boundaries &amp; Evidence Gaps</span>
   </div>
-  <span class="sec-sub-tag">• Fiduciary Scope Limits</span>
+  <span class="sec-sub-tag">• Scope Disclosures</span>
 </div>
-<div class="disclosure-box" style="margin-top: 2px;">
-  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px;">
+<div class="disclosure-box">
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px;">
     {% for limitation in report.intentional_limitations %}
       <div>✗ {{ limitation }}</div>
     {% endfor %}
+    {% for gap in report.evidence_gaps %}
+      <div>⚠ {{ gap }}</div>
+    {% endfor %}
   </div>
 </div>
+{% endif %}
 
-<!-- Section 11: Verified Primary Citations Index -->
+<!-- Citations Index -->
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">11</span>
-    <span class="sec-title-text">Verified Primary Evidence Citations Index</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Verified Evidence Citations Index</span>
   </div>
-  <span class="sec-sub-tag">• {{ report.sources|length }} Verified Sources</span>
+  <span class="sec-sub-tag">• {{ report.sources|length }} Sources</span>
 </div>
 
-<table class="citations-table">
-  <thead>
-    <tr>
-      <th style="width: 6%; text-align: center;">Ref</th>
-      <th style="width: 22%;">Agent &amp; Provider / Ingestion Library</th>
-      <th style="width: 30%;">Publisher / Document Title</th>
-      <th style="width: 10%; text-align: center;">Date</th>
-      <th style="width: 32%;">Verified Source URL / Disclosure Link</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% if report.sources %}
+{% if report.sources %}
+  <table class="citations-table">
+    <thead>
+      <tr>
+        <th style="width: 6%; text-align: center;">Ref</th>
+        <th style="width: 22%;">Agent &amp; Provider</th>
+        <th style="width: 31%;">Publisher / Document Title</th>
+        <th style="width: 12%; text-align: center;">Date</th>
+        <th style="width: 29%;">Source URL / Reference</th>
+      </tr>
+    </thead>
+    <tbody>
       {% for s in report.sources %}
         <tr>
           <td style="text-align: center; font-weight: 800; color: #2563eb;">[{{ s.n }}]</td>
           <td>
-            <span class="agent-badge" style="background: #1e293b; font-size: 5.0pt;">{{ (s.agent or 'FIN')|upper }}</span>
-            <span style="font-size: 5.3pt; color: #334155; font-weight: 600;">{{ s.provider or 'Yahoo Finance (yfinance)' }}</span>
+            <span class="agent-badge" style="background: #1e293b;">{{ (s.agent or 'FIN')|upper }}</span>
+            <span style="color: #334155; font-weight: 600;">{{ s.provider or 'Provider Reported' }}</span>
           </td>
           <td>
             <strong>{{ s.title or 'Exchange / Regulatory Filing' }}</strong>
             {% if s.claim %}
-              <div style="font-size: 5.0pt; color: #64748b;">{{ s.claim[:70] }}{% if s.claim|length > 70 %}...{% endif %}</div>
+              <div style="font-size: 6.9pt; color: #64748b; margin-top: 1px;">{{ s.claim[:90] }}{% if s.claim|length > 90 %}...{% endif %}</div>
             {% endif %}
           </td>
-          <td style="text-align: center; color: #64748b;">{{ s.publication_date or 'Date unavailable' }}</td>
+          <td style="text-align: center; color: #64748b;">{{ s.publication_date[:10] if s.publication_date else '—' }}</td>
           <td>
             {% if s.url %}
-              <a href="{{ s.url }}" style="color: #0284c7; text-decoration: none;">{{ s.url[:55] }}{% if s.url|length > 55 %}...{% endif %}</a>
+              <a href="{{ s.url }}" style="color: #0284c7; text-decoration: none;">{{ s.url[:70] }}{% if s.url|length > 70 %}...{% endif %}</a>
             {% else %}
-              <span style="color: #64748b;">Statutory Regulatory &amp; Stock Exchange Disclosure</span>
+              <span style="color: #64748b;">Exchange / Statutory Disclosure</span>
             {% endif %}
           </td>
         </tr>
       {% endfor %}
-    {% else %}
-      {% set fallback_peers = report.company_profile.peers if report.company_profile and report.company_profile.peers else [{'nse_ticker': report.company.ticker or 'EQUITY'}] %}
-      {% for p in fallback_peers %}
-        {% set tick = p.nse_ticker if p.nse_ticker else (report.company.ticker or 'EQUITY') %}
-        <tr>
-          <td style="text-align: center; font-weight: 800; color: #2563eb;">[{{ loop.index * 2 - 1 }}]</td>
-          <td>
-            <span class="agent-badge" style="background: #1e293b; font-size: 5.0pt;">GOV</span>
-            <span style="font-size: 5.3pt; color: #334155; font-weight: 600;">Exchange Statutory Filing</span>
-          </td>
-          <td><strong>Regulatory Disclosures ({{ tick }})</strong></td>
-          <td style="text-align: center; color: #64748b;">Primary Source</td>
-          <td><span style="color: #64748b;">Statutory Regulatory &amp; Stock Exchange Disclosure</span></td>
-        </tr>
-        <tr>
-          <td style="text-align: center; font-weight: 800; color: #2563eb;">[{{ loop.index * 2 }}]</td>
-          <td>
-            <span class="agent-badge" style="background: #1e293b; font-size: 5.0pt;">FIN</span>
-            <span style="font-size: 5.3pt; color: #334155; font-weight: 600;">Yahoo Finance (yfinance API)</span>
-          </td>
-          <td><strong>BSE India Financial Statements ({{ tick }})</strong></td>
-          <td style="text-align: center; color: #64748b;">2026-10-10</td>
-          <td><a href="https://www.bseindia.com/stock-share-price/{{ tick|lower }}/" style="color: #0284c7; text-decoration: none;">https://www.bseindia.com/stock-share-price/{{ tick|lower }}/</a></td>
-        </tr>
-      {% endfor %}
-    {% endif %}
-  </tbody>
-</table>
+    </tbody>
+  </table>
+{% else %}
+  <div class="empty-notice">No external source links were verified in this run.</div>
+{% endif %}
 
-<!-- Section 12: Institutional Governance Protocol (matching research_559b2d9dc2f0.pdf Page 8) -->
+<!-- Governance Protocol -->
 <div class="sec-header">
   <div class="sec-num-title">
-    <span class="sec-num-badge">12</span>
-    <span class="sec-title-text">Research Governance &amp; Verification Protocol</span>
+    <span class="sec-num-badge">{{ next_sec() }}</span>
+    <span class="sec-title-text">Research Governance &amp; Methodology</span>
   </div>
-  <span class="sec-sub-tag">• Fiduciary Verification Standard</span>
+  <span class="sec-sub-tag">• Verification Protocol</span>
 </div>
-
 <table class="governance-table">
   <thead>
     <tr>
-      <th style="width: 32%;">Governance Dimension</th>
-      <th style="width: 68%;">System Standard &amp; Verification Status</th>
+      <th style="width: 30%;">Dimension</th>
+      <th style="width: 70%;">Methodology &amp; Scope</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td><strong>Source Verification Standard</strong></td>
-      <td><strong style="color: #15803d;">100.0% verified</strong> against primary statutory filings, official exchange disclosures &amp; live market feeds.</td>
+      <td><strong>Evidence Grounding</strong></td>
+      <td>All factual claims and citations are traced to retrieved provider quotes, filings, and news sources ({{ oa.evidence_grounding_pct if oa.evidence_grounding_pct is not none else 0 }}% grounded).</td>
     </tr>
     <tr>
-      <td><strong>Valuation &amp; Pricing Engine</strong></td>
-      <td>Deterministic algorithmic calculations in Python (zero model-assigned hallucinated price targets permitted).</td>
+      <td><strong>Deterministic Calculations</strong></td>
+      <td>Financial ratios, growth rates, and scenario multiples are calculated deterministically in Python from retrieved numeric inputs.</td>
     </tr>
     <tr>
-      <td><strong>Adversarial Dialectic Rigor</strong></td>
-      <td>Dual-perspective stress-testing balancing growth catalysts against thesis vulnerabilities and early-warning triggers.</td>
-    </tr>
-    <tr>
-      <td><strong>Fiduciary Scope &amp; Boundary</strong></td>
-      <td>Non-personalized analytical decision-support framework; strictly evidence-grounded non-discretionary mandate.</td>
+      <td><strong>Advisory Boundary</strong></td>
+      <td>Analytical research aid only; does not account for individual tax status, risk tolerance, or portfolio liquidity needs.</td>
     </tr>
   </tbody>
 </table>
 
-<div style="border-top: 1px solid #cbd5e1; padding-top: 3px; font-size: 5.8pt; color: #64748b; line-height: 1.22; text-align: justify;">
-  <strong>Fiduciary Governance Standard:</strong> This research dossier was synthesized deterministically by ArthaLens AI through 9 isolated specialist agents, grounded by evidence verification against primary exchange feeds and statutory audited filings. All ratios and calculations are evaluated deterministically in Python; zero model-generated price target hallucinations are permitted. This brief is strictly an evidence-first analytical decision-support aid. It does not constitute personalized financial, legal, or tax advice. Past operating performance does not guarantee future market returns. Consult a licensed SEBI/FINRA investment advisor before committing capital.
+<div class="governance-footnote">
+  <strong>Notice:</strong> This report was generated by Artha AI using specialist research agents grounded in retrieved market data, company disclosures, and news sources. Sources may be incomplete or delayed. This document is for informational and analytical support only and does not constitute personalized investment, legal, or tax advice.
 </div>
 
 </body>

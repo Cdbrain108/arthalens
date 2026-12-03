@@ -136,6 +136,7 @@ export default function MobileLanding({
   onDeleteSession,
   onResume,
   user,
+  onLogout,
   onOpenAuth,
 }) {
   const [localQuery, setLocalQuery] = useState(query)
@@ -1052,8 +1053,8 @@ export default function MobileLanding({
           onClick={() => {
             if (onResume) {
               onResume()
-            } else if (onStart) {
-              onStart('')
+            } else if (onRun) {
+              onRun('')
             } else {
               window.location.hash = '#chat'
             }

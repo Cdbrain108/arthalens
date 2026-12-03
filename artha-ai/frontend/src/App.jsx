@@ -68,11 +68,11 @@ export default function App() {
             savedAt: Date.now(),
           })
         )
-      } catch {}
+      } catch { /* ignore storage errors */ }
     } else if (job && isTerminalJob(job)) {
       try {
         localStorage.removeItem('artha_active_job')
-      } catch {}
+      } catch { /* ignore storage errors */ }
     }
   }, [job, query])
 
@@ -84,7 +84,7 @@ export default function App() {
         sessionStorage.setItem('artha_tab_query', query || job.query || '')
         sessionStorage.removeItem('artha_new_research')
         localStorage.setItem('artha_last_viewed_job_id', job.job_id)
-      } catch {}
+      } catch { /* ignore storage errors */ }
     }
   }, [job, query])
 
@@ -145,11 +145,11 @@ export default function App() {
             .catch(() => {
               try {
                 localStorage.removeItem('artha_active_job')
-              } catch {}
+              } catch { /* ignore storage errors */ }
             })
         }
       }
-    } catch {}
+    } catch { /* ignore storage errors */ }
 
     return () => {
       cancelled = true
@@ -205,7 +205,7 @@ export default function App() {
       try {
         sessionStorage.removeItem('artha_new_research')
         sessionStorage.setItem('artha_tab_query', trimmed)
-      } catch {}
+      } catch { /* ignore storage errors */ }
       setQuery(trimmed)
       navigate('chat')
       if (!trimmed) {
@@ -215,7 +215,7 @@ export default function App() {
       if (detectQueryType(trimmed) === 'conversational') {
         try {
           sessionStorage.removeItem('artha_tab_job_id')
-        } catch {}
+        } catch { /* ignore storage errors */ }
         reset()
         return
       }
@@ -247,7 +247,7 @@ export default function App() {
           sessionStorage.setItem('artha_tab_query', session.query || '')
           localStorage.setItem('artha_last_viewed_job_id', session.job_id)
         }
-      } catch {}
+      } catch { /* ignore storage errors */ }
       setQuery(session.query || '')
       navigate('chat')
       if (session.status === 'chat' || !session.job_id || session.job_id.startsWith('chat_')) {
@@ -279,7 +279,7 @@ export default function App() {
       sessionStorage.setItem('artha_new_research', 'true')
       localStorage.removeItem('artha_active_job')
       localStorage.removeItem('artha_last_viewed_job_id')
-    } catch {}
+    } catch { /* ignore storage errors */ }
     reset()
     setQuery('')
     navigate('chat')

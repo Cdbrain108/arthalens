@@ -944,7 +944,7 @@ export default function StudioPage({
       setFollowupText('')
       try {
         sessionStorage.removeItem('artha_tab_copilot_messages')
-      } catch {}
+      } catch { /* ignore storage errors */ }
       setCopilotMessages([
         {
           id: 'a_welcome',
@@ -1004,7 +1004,7 @@ export default function StudioPage({
       if (qaMessages.length > 0) {
         localStorage.setItem(`artha_qa_${currentJobId}`, JSON.stringify(qaMessages))
       }
-    } catch {}
+    } catch { /* ignore storage errors */ }
   }, [qaMessages, currentJobId])
 
   // Restore QA messages when currentJobId changes or on reload
@@ -1027,7 +1027,7 @@ export default function StudioPage({
           return
         }
       }
-    } catch {}
+    } catch { /* ignore storage errors */ }
     setQaMessages([])
     setCompletedQaIds(new Set())
   }, [currentJobId])
@@ -1043,7 +1043,7 @@ export default function StudioPage({
             return parsed
           }
         }
-      } catch {}
+      } catch { /* ignore storage errors */ }
     }
     if (activeQuery && !isNewResearchActive) {
       const isStock = detectQueryType(activeQuery) === 'stock'
@@ -1092,7 +1092,7 @@ export default function StudioPage({
       if (copilotMessages && copilotMessages.length > 1) {
         sessionStorage.setItem('artha_tab_copilot_messages', JSON.stringify(copilotMessages))
       }
-    } catch {}
+    } catch { /* ignore storage errors */ }
   }, [copilotMessages, isNewResearchActive])
 
   // Synchronize external query transitions into Copilot thread
@@ -1344,7 +1344,7 @@ export default function StudioPage({
               }
             }
           }
-        } catch (_) {}
+        } catch { /* fallback to local router */ }
       }
 
       if (!answerText) {
@@ -1473,7 +1473,7 @@ export default function StudioPage({
         sessionStorage.setItem('artha_new_research', 'true')
         localStorage.removeItem('artha_last_viewed_job_id')
         localStorage.removeItem('artha_active_job')
-      } catch {}
+      } catch { /* ignore storage errors */ }
       onNewResearch?.()
       if (!isTouchDevice()) {
         setTimeout(() => inputRef.current?.focus(), 80)
@@ -1623,7 +1623,7 @@ export default function StudioPage({
       const reportOptMatch = text.match(/(?:create full research report for|create research report on|analyze\s+([a-zA-Z0-9&.-]+)\s+fundamentals)\s*(.*)/i)
       if (reportOptMatch) {
         dispatchQuery = reportOptMatch[1] || reportOptMatch[2] || text
-        dispatchQuery = dispatchQuery.replace(/^[🚀📊🥊⚠️⚡\s]+/, '').trim()
+        dispatchQuery = dispatchQuery.replace(/^(?:🚀|📊|🥊|⚠️|⚡|\s)+/u, '').trim()
       } else if (text.toLowerCase().startsWith('compare all:')) {
         dispatchQuery = text.replace(/^compare all:\s*/i, 'Compare ')
       }

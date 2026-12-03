@@ -49,11 +49,11 @@ export function broadcastUser(nextUser) {
         localStorage.removeItem(GUEST_KEY)
       }
     }
-  } catch {}
+  } catch { /* ignore storage errors */ }
   listeners.forEach((listener) => {
     try {
       listener(nextUser)
-    } catch {}
+    } catch { /* ignore listener errors */ }
   })
 }
 
@@ -163,7 +163,7 @@ export function useAuth() {
           localStorage.setItem('saved_researcher_name', uName)
           localStorage.setItem('saved_researcher_email', email.trim())
         }
-      } catch {}
+      } catch { /* ignore storage errors */ }
       const u = {
         uid: `user_${Date.now()}`,
         name: uName,
@@ -244,7 +244,7 @@ export function useAuth() {
     broadcastUser(null)
     try {
       await logoutUser()
-    } catch {}
+    } catch { /* ignore logout errors */ }
   }, [])
 
   return {
