@@ -41,3 +41,11 @@ vite.config.js.timestamp*
 artha-ai/scratch/
 chrome_profile/
 resume/
+
+# Local handoff & scratch artifacts
+.agents/
+ArthaAI_Master_Architecture_and_Project_Plan.md
+extracted_handoff/
+what you have done/
+WHAT_I_HAVE_DONE.txt
+
